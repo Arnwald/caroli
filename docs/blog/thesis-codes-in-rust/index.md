@@ -226,8 +226,7 @@ a [note in the repository](https://github.com/Arnwald/caroli/tree/main/docs/born
 
 ## 6. What comes next
 
-caroli is meant for the Journal of Open Source Software, which asks for six months of public history, so
-April 2027 at the earliest. Until then its interface may still change. It is used as a Rust library
+caroli's interface may still change. It is used as a Rust library
 (`cargo add caroli`) or through a command that reads a system and its calculations from a text file
 (`cargo install caroli-cli`), and its
 [documentation](/doc/caroli/) covers the mathematics and the physics of each method, with the API

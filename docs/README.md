@@ -10,7 +10,7 @@ Two documentations, published together at https://demaudio.com/doc/caroli/:
   (`cargo doc`), at `/doc/caroli/api/`.
 
 Zola reads only `config.toml`, `content/`, `templates/`, `static/` and `images/`. The other files
-of this folder (`development.md`, `publication.md`, `kwant-to-caroli.md`, `graphene-campaign.md`,
+of this folder (`development.md`, `kwant-to-caroli.md`, `graphene-campaign.md`,
 `born-addendum/`) are notes outside the site; the pages may link to them on GitHub.
 
 ## Layout
