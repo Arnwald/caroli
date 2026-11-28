@@ -202,7 +202,6 @@ dependencies = [
  "caroli-gpu",
  "caroli-lattice",
  "caroli-model",
- "caroli-torus",
  "faer",
  "rayon",
 ]

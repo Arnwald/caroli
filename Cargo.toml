@@ -25,7 +25,6 @@ caroli-walk = { path = "crates/caroli-walk" }
 faer = "0.24"
 num-complex = "0.4"
 thiserror = "2"
-approx = "0.5"
 rayon = "1.12"
 
 # Lints of every crate (`[lints] workspace = true` in each manifest). Unsafe code is refused

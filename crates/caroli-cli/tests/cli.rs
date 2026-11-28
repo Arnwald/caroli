@@ -13,8 +13,8 @@ fn run(text: &str) -> Vec<Vec<Vec<String>>> {
     let dir = std::env::temp_dir().join(format!("caroli-cli-test-{}-{:x}", std::process::id(), hash(text)));
     run_all(&input, &dir, &BTreeMap::new(), None).unwrap_or_else(|e| panic!("run: {e}"));
     let mut tables = Vec::new();
-    for k in 0..input.runs.len() {
-        let name = caroli_cli::output_name(k, &input.runs[k]);
+    for (k, run) in input.runs.iter().enumerate() {
+        let name = caroli_cli::output_name(k, run);
         let text = std::fs::read_to_string(dir.join(name)).expect("table");
         tables.push(text.lines().map(|l| l.split(',').map(String::from).collect()).collect());
     }

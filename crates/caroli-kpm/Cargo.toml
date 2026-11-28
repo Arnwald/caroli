@@ -11,11 +11,9 @@ repository.workspace = true
 caroli-dense.workspace = true
 caroli-gpu.workspace = true
 caroli-model.workspace = true
-caroli-torus.workspace = true
 caroli-disorder.workspace = true
 caroli-lattice.workspace = true
 rayon.workspace = true
-
 
 [dev-dependencies]
 faer.workspace = true
