@@ -6,6 +6,9 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
+homepage.workspace = true
+keywords = ["physics", "quantum-transport", "tight-binding", "simulation", "cli"]
+categories = ["science::materials", "simulation", "command-line-utilities"]
 
 [[bin]]
 name = "caroli"
@@ -14,7 +17,7 @@ path = "src/main.rs"
 doc = false
 
 [dependencies]
-caroli = { path = "../caroli" }
+caroli.workspace = true
 faer.workspace = true
 rayon.workspace = true
 serde = { version = "1", features = ["derive"] }

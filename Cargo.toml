@@ -5,24 +5,32 @@ members = ["crates/*"]
 [workspace.package]
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.85"
+rust-version = "1.88"
 license = "MIT"
 repository = "https://github.com/Arnwald/caroli"
+homepage = "https://demaudio.com/doc/caroli/"
+keywords = ["physics", "quantum-transport", "tight-binding", "green-function", "condensed-matter"]
+categories = ["science::materials", "simulation"]
 
 [workspace.dependencies]
-caroli-lattice = { path = "crates/caroli-lattice" }
-caroli-model = { path = "crates/caroli-model" }
-caroli-green = { path = "crates/caroli-green" }
-caroli-disorder = { path = "crates/caroli-disorder" }
-caroli-keldysh = { path = "crates/caroli-keldysh" }
-caroli-born = { path = "crates/caroli-born" }
-caroli-torus = { path = "crates/caroli-torus" }
-caroli-kpm = { path = "crates/caroli-kpm" }
-caroli-dynamics = { path = "crates/caroli-dynamics" }
-caroli-gpu = { path = "crates/caroli-gpu" }
-caroli-dense = { path = "crates/caroli-dense" }
-caroli-walk = { path = "crates/caroli-walk" }
-faer = "0.24"
+# The workspace's crates. crates.io needs a version on every dependency: a release bumps these
+# with `workspace.package.version` (CONTRIBUTING.md, "Releases").
+caroli = { version = "0.1.0", path = "crates/caroli" }
+caroli-lattice = { version = "0.1.0", path = "crates/caroli-lattice" }
+caroli-model = { version = "0.1.0", path = "crates/caroli-model" }
+caroli-green = { version = "0.1.0", path = "crates/caroli-green" }
+caroli-disorder = { version = "0.1.0", path = "crates/caroli-disorder" }
+caroli-keldysh = { version = "0.1.0", path = "crates/caroli-keldysh" }
+caroli-born = { version = "0.1.0", path = "crates/caroli-born" }
+caroli-torus = { version = "0.1.0", path = "crates/caroli-torus" }
+caroli-kpm = { version = "0.1.0", path = "crates/caroli-kpm" }
+caroli-dynamics = { version = "0.1.0", path = "crates/caroli-dynamics" }
+caroli-gpu = { version = "0.1.0", path = "crates/caroli-gpu" }
+caroli-dense = { version = "0.1.0", path = "crates/caroli-dense" }
+caroli-walk = { version = "0.1.0", path = "crates/caroli-walk" }
+# Without its default `npy` and `rand` features (reading NumPy files, random matrices), which caroli
+# does not use: fewer crates to build, and no C build script (psm) in the way of cross-compiling.
+faer = { version = "0.24", default-features = false, features = ["std", "rayon", "sparse-linalg"] }
 num-complex = "0.4"
 thiserror = "2"
 rayon = "1.12"

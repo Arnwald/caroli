@@ -13,6 +13,9 @@
 //!     f32, about 1e-14 relative, for twice the memory traffic of f32.
 //! - **CUDA** (feature `cuda`): f64.
 
+// docs.rs (`--cfg docsrs`, nightly) marks the items that exist only on macOS or with `cuda`.
+#![cfg_attr(docsrs, feature(doc_cfg))]
+
 use caroli_model::c64;
 
 // The calls into Metal (Objective-C, through objc2) and into CUDA's driver are unsafe by nature:

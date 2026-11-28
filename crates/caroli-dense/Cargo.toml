@@ -1,11 +1,14 @@
 [package]
 name = "caroli-dense"
-description = "Dense complex kernels for caroli: Schur decomposition and reordering, matrix products (Apple Accelerate on macOS, faer elsewhere)."
+description = "Dense complex kernels for caroli: Schur decomposition and reordering, LU, QR, SVD and matrix products (Apple Accelerate on macOS, faer elsewhere)."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+categories.workspace = true
 
 [features]
 default = ["accelerate"]

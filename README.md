@@ -13,8 +13,8 @@ calculation of a tunnelling current.
 > fields, scattering states, local densities and currents, Keldysh observables. They are
 > validated against the outputs of the Fortran codes of the author's PhD thesis
 > (`reference/baseline`), whose two studies the toolbox will reproduce as worked examples, and benchmarked against Kwant, TBtrans and
-> Quantica.jl (`benchmarks/`). See [ARCHITECTURE.md](ARCHITECTURE.md) for the design and the
-> roadmap, and [docs/kwant-to-caroli.md](docs/kwant-to-caroli.md) if you come from Kwant.
+> Quantica.jl (`benchmarks/`). See [ARCHITECTURE.md](https://github.com/Arnwald/caroli/blob/main/ARCHITECTURE.md) for the design and the
+> roadmap, and [docs/kwant-to-caroli.md](https://github.com/Arnwald/caroli/blob/main/docs/kwant-to-caroli.md) if you come from Kwant.
 
 **Benchmarks and figures:** [caroli benchmarks](https://claude.ai/artifact/Mvd6XU9f71A38wuHoynoWi),
 caroli against Kwant, TBtrans and Quantica.jl, with local spin currents, quantum Hall edges and
@@ -23,7 +23,7 @@ the Hamiltonians.
 **How it is made.** caroli is written by Claude (Anthropic's AI model, in Claude Code) under my
 supervision: I set the scope from my PhD thesis, decide between the options and validate every
 result against my thesis codes. The story, the roles and the choice of Rust are in
-[docs/development.md](docs/development.md). — Arnaud Demion
+[docs/development.md](https://github.com/Arnwald/caroli/blob/main/docs/development.md). — Arnaud Demion
 
 ```rust
 use caroli::prelude::*;
@@ -34,6 +34,21 @@ let region = Region::cuboid(model.lattice(), [16, 10, 0]);
 let device = TwoTerminal::from_model(&model, &model, &region, 0);
 assert!((device.transmission(0.0)? - 2.0).abs() < 1e-8);
 ```
+
+## Install
+
+```toml
+[dependencies]
+caroli = "0.1"
+```
+
+The `caroli` command: `cargo install caroli-cli`. On macOS the dense kernels call Apple's
+Accelerate (macOS 13.3 or later); elsewhere they use faer. The CUDA backend is behind the `cuda`
+feature. caroli needs Rust 1.88 or later.
+
+**Documentation:** the API on [docs.rs](https://docs.rs/caroli), and the mathematics and the
+physics of every method (equations, conventions, algorithms, accuracy, validation) on
+[demaudio.com/doc/caroli](https://demaudio.com/doc/caroli/).
 
 ## Scope
 
@@ -88,13 +103,14 @@ sectors = [0, 0, 1, 1]     # spin-resolved
 ```
 
 ```bash
-cargo run --release -p caroli-cli -- run input.toml
+caroli run input.toml                                # installed with cargo install caroli-cli
+cargo run --release -p caroli-cli -- run input.toml  # or from the repository
 ```
 
 Transmissions, local currents and densities, bands, spectra, densities of states,
 conductivities, the Born approximation and time evolution: see
-[crates/caroli-cli/README.md](crates/caroli-cli/README.md) and the examples in
-[crates/caroli-cli/inputs](crates/caroli-cli/inputs).
+[crates/caroli-cli/README.md](https://github.com/Arnwald/caroli/blob/main/crates/caroli-cli/README.md) and the examples in
+[crates/caroli-cli/inputs](https://github.com/Arnwald/caroli/tree/main/crates/caroli-cli/inputs).
 
 ## Examples (from the thesis)
 
@@ -114,7 +130,7 @@ cargo run --release -p caroli --example graphene_field -- all out/graphene   # c
 ```
 
 The whole graphene campaign with the paper's statistics, on one machine:
-[docs/graphene-campaign.md](docs/graphene-campaign.md).
+[docs/graphene-campaign.md](https://github.com/Arnwald/caroli/blob/main/docs/graphene-campaign.md).
 
 ## Conventions
 

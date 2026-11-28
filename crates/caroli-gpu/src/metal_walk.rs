@@ -206,13 +206,13 @@ impl MetalWalk<'_> {
         psi.par_chunks_mut(chunk).zip(self.floats().par_chunks(chunk * w)).for_each(
             |(z, f)| match precision {
                 Precision::Single => {
-                    for (v, p) in z.iter_mut().zip(f.chunks_exact(2)) {
-                        *v = c64::new(p[0] as f64, p[1] as f64);
+                    for (v, &[re, im]) in z.iter_mut().zip(f.as_chunks::<2>().0) {
+                        *v = c64::new(re as f64, im as f64);
                     }
                 }
                 Precision::DoubleSingle => {
-                    for (v, p) in z.iter_mut().zip(f.chunks_exact(4)) {
-                        *v = c64::new(p[0] as f64 + p[1] as f64, p[2] as f64 + p[3] as f64);
+                    for (v, &[re_hi, re_lo, im_hi, im_lo]) in z.iter_mut().zip(f.as_chunks::<4>().0) {
+                        *v = c64::new(re_hi as f64 + re_lo as f64, im_hi as f64 + im_lo as f64);
                     }
                 }
             },
@@ -228,9 +228,11 @@ impl MetalWalk<'_> {
             .map(|f| match precision {
                 Precision::Single => f.iter().map(|&x| (x as f64) * (x as f64)).sum::<f64>(),
                 Precision::DoubleSingle => f
-                    .chunks_exact(2)
-                    .map(|p| {
-                        let x = p[0] as f64 + p[1] as f64;
+                    .as_chunks::<2>()
+                    .0
+                    .iter()
+                    .map(|&[hi, lo]| {
+                        let x = hi as f64 + lo as f64;
                         x * x
                     })
                     .sum(),
@@ -240,7 +242,7 @@ impl MetalWalk<'_> {
 
     /// `Σ_s |ψ(h, s)|²` for each of the `rows` rows, summed in f64 by the CPU.
     pub fn row_probabilities(&self, rows: usize) -> Vec<f64> {
-        assert!(rows > 0 && self.entries % rows == 0, "rows must divide the state");
+        assert!(rows > 0 && self.entries.is_multiple_of(rows), "rows must divide the state");
         let w = width(self.precision);
         let precision = self.precision;
         self.floats()
@@ -248,9 +250,11 @@ impl MetalWalk<'_> {
             .map(|f| match precision {
                 Precision::Single => f.iter().map(|&x| (x as f64) * (x as f64)).sum::<f64>(),
                 Precision::DoubleSingle => f
-                    .chunks_exact(2)
-                    .map(|p| {
-                        let x = p[0] as f64 + p[1] as f64;
+                    .as_chunks::<2>()
+                    .0
+                    .iter()
+                    .map(|&[hi, lo]| {
+                        let x = hi as f64 + lo as f64;
                         x * x
                     })
                     .sum(),
@@ -268,15 +272,19 @@ impl MetalWalk<'_> {
             .zip(psi.par_chunks(chunk))
             .map(|(f, z)| match precision {
                 Precision::Single => f
-                    .chunks_exact(2)
+                    .as_chunks::<2>()
+                    .0
+                    .iter()
                     .zip(z)
-                    .map(|(p, v)| (c64::new(p[0] as f64, p[1] as f64) - v).norm_sqr())
+                    .map(|(&[re, im], v)| (c64::new(re as f64, im as f64) - v).norm_sqr())
                     .sum::<f64>(),
                 Precision::DoubleSingle => f
-                    .chunks_exact(4)
+                    .as_chunks::<4>()
+                    .0
+                    .iter()
                     .zip(z)
-                    .map(|(p, v)| {
-                        (c64::new(p[0] as f64 + p[1] as f64, p[2] as f64 + p[3] as f64) - v).norm_sqr()
+                    .map(|(&[re_hi, re_lo, im_hi, im_lo], v)| {
+                        (c64::new(re_hi as f64 + re_lo as f64, im_hi as f64 + im_lo as f64) - v).norm_sqr()
                     })
                     .sum(),
             })

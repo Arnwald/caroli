@@ -50,6 +50,29 @@ jobs:
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
       - run: zola --root docs build
 
+  msrv:
+    name: minimum Rust version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # The `rust-version` of the root Cargo.toml: change both together.
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.88"
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo check --workspace --all-targets --locked --features caroli-gpu/cuda
+
+  package:
+    name: packages for crates.io
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      # Every published crate built from its package, as crates.io would receive it (missing
+      # files, versions, dependencies); nothing is uploaded.
+      - run: cargo package --workspace --exclude caroli-validation --exclude caroli-bench
+
   test-linux:
     name: test (Linux, faer)
     runs-on: ubuntu-latest

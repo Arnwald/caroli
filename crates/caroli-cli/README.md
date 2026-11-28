@@ -4,14 +4,14 @@
 calculation.
 
 ```bash
-cargo install --path crates/caroli-cli        # or: cargo run --release -p caroli-cli --
+cargo install caroli-cli                      # or from the repository: cargo install --path crates/caroli-cli
 caroli check input.toml                       # builds the model and the sample, describes them
 caroli run input.toml                         # runs every [[run]], tables in ./input/
 caroli run input.toml --out results --set J=0.3 --only 0,2
 ```
 
 `--set NAME=VALUE` overrides a parameter, `--only` picks calculations (0 is the first). Commented
-examples are in [`inputs/`](inputs): a clean BHZ ribbon, magnetic impurities in a BHZ ribbon
+examples are in [`inputs/`](https://github.com/Arnwald/caroli/tree/main/crates/caroli-cli/inputs): a clean BHZ ribbon, magnetic impurities in a BHZ ribbon
 (spin-resolved maps), the Qi–Wu–Zhang Chern insulator, graphene with magnetic impurities, a
 continuum model.
 

@@ -1,11 +1,15 @@
 [package]
 name = "caroli"
-description = "Toolbox for electronic transport in materials: tight-binding systems, geometry, disorder and Green's function solvers."
+description = "Toolbox for electronic transport in materials: tight-binding systems, disorder, Green's function and Keldysh solvers, the Born approximation, the kernel polynomial method, time evolution and quantum walks, on all cores and the GPU."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+categories.workspace = true
+readme = "../../README.md"
 
 [features]
 # CUDA backend of caroli-gpu (f64, needs an NVIDIA driver at run time).

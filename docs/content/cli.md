@@ -13,7 +13,7 @@ nav = "The caroli Command"
 ## Running it
 
 ```bash
-cargo install --path crates/caroli-cli        # or: cargo run --release -p caroli-cli --
+cargo install caroli-cli                      # or from the repository: cargo install --path crates/caroli-cli
 caroli check input.toml                       # builds the model and the sample, describes them
 caroli run input.toml                         # runs every [[run]], tables in ./input/
 caroli run input.toml --out results --set J=0.3 --only 0,2

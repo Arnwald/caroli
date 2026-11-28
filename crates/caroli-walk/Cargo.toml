@@ -6,6 +6,9 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
+homepage.workspace = true
+keywords = ["physics", "quantum-walk", "spin", "graph", "gpu"]
+categories = ["science::materials", "science::quantum-computing", "simulation"]
 
 [dependencies]
 caroli-model.workspace = true

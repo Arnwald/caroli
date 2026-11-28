@@ -1,11 +1,14 @@
 [package]
 name = "caroli-green"
-description = "Steady-state transport with Green's functions: lead modes, self-energies, recursive Green's function, Caroli transmission."
+description = "Steady-state transport with Green's functions: lead modes and self-energies, recursive Green's function, nested dissection, Caroli transmissions, scattering matrix and states."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+categories.workspace = true
 
 [dependencies]
 caroli-dense.workspace = true

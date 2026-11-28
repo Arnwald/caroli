@@ -169,8 +169,10 @@ impl Scba {
             |v: &[f64]| CMat::from_fn(n, n, |i, j| c64::new(v[2 * (i + n * j)], v[2 * (i + n * j) + 1]));
         // NaN-propagating maximum: a failed update must not look converged.
         let residual = |f: &[f64]| {
-            f.chunks_exact(2)
-                .map(|c| c[0].hypot(c[1]))
+            f.as_chunks::<2>()
+                .0
+                .iter()
+                .map(|[re, im]| re.hypot(*im))
                 .fold(0.0, |m: f64, d| if d.is_nan() || m.is_nan() { f64::NAN } else { m.max(d) })
         };
         let mut x = flat(guess);
@@ -181,11 +183,11 @@ impl Scba {
         let mut res = residual(&f);
         while res > tol && iterations < max_iter {
             let mut next = g.clone();
-            if !dfs.is_empty() {
-                if let Some(gamma) = least_squares(&dfs, &f) {
-                    for (k, gk) in gamma.iter().enumerate() {
-                        next.iter_mut().zip(&dgs[k]).for_each(|(a, d)| *a -= gk * d);
-                    }
+            if !dfs.is_empty()
+                && let Some(gamma) = least_squares(&dfs, &f)
+            {
+                for (k, gk) in gamma.iter().enumerate() {
+                    next.iter_mut().zip(&dgs[k]).for_each(|(a, d)| *a -= gk * d);
                 }
             }
             if next.iter().any(|v| !v.is_finite()) {

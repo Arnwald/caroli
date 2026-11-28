@@ -59,7 +59,7 @@ Each crate has its page in the [API reference](@/api.md).
 
 ## Two ways to use it
 
-**As a library.** A clean BHZ ribbon of 16 × 10 sites carries two helical edge channels in its gap:
+**As a library**, with `caroli = "0.1"` under `[dependencies]` in `Cargo.toml` (Rust 1.88 or later). A clean BHZ ribbon of 16 × 10 sites carries two helical edge channels in its gap:
 
 ```rust
 use caroli::prelude::*;
@@ -70,7 +70,7 @@ let device = TwoTerminal::from_model(&model, &model, &region, 0);
 assert!((device.transmission(0.0)? - 2.0).abs() < 1e-8);
 ```
 
-**Through the `caroli` command.** The same model on a larger ribbon and a sweep of the Fermi energy, in a TOML file; one CSV table per calculation ([The caroli command](@/cli.md)):
+**Through the `caroli` command**, installed by `cargo install caroli-cli`. The same model on a larger ribbon and a sweep of the Fermi energy, in a TOML file; one CSV table per calculation ([The caroli command](@/cli.md)):
 
 ```toml
 [model]

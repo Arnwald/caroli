@@ -14,7 +14,7 @@ Open an issue on the [issue tracker](https://github.com/Arnwald/caroli/issues). 
 
 ## Building and testing
 
-caroli needs a stable Rust toolchain (1.85 or later, edition 2024).
+caroli needs a stable Rust toolchain (1.88 or later, edition 2024).
 
 ```bash
 cargo build --workspace
@@ -56,6 +56,25 @@ driver at run time.
   projects unless its license allows it and you say where it comes from.
 
 Open a pull request against `main` with a description of what changes and how it was checked.
+
+## Releases
+
+The crates are published on [crates.io](https://crates.io/crates/caroli), all at the same version
+(`workspace.package.version`), and docs.rs builds their API reference. `caroli-validation` and
+`caroli-bench` stay unpublished (`publish = false`). A release:
+
+1. Raises `workspace.package.version` in the root `Cargo.toml`, and the version of every
+   workspace crate under `[workspace.dependencies]` with it. In 0.x, a change that breaks the API
+   raises the minor version (0.1 → 0.2).
+2. Keeps `rust-version` true: the CI checks the workspace with that version of Rust.
+3. Checks the packages: `cargo package --workspace --exclude caroli-validation --exclude
+   caroli-bench` builds every crate from its package, as crates.io will receive it (the CI runs it
+   too).
+4. Publishes them in the order of their dependencies: `cargo publish --workspace` (Cargo 1.90 or
+   later), with the maintainer's crates.io token.
+
+A published version cannot be changed: a mistake is fixed by the next version, and a broken one
+is yanked (`cargo yank`).
 
 ## How the project is run
 

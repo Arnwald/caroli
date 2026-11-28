@@ -272,6 +272,13 @@ The dependencies only go downward: lattice ← model ← green ← caroli, and d
   documentations (`docs/README.md`), and the API reference that rustdoc makes of the doc
   comments, which every public item has (`missing_docs`). `docs/build.sh` builds both into
   `docs/public`, `docs/publish.sh` uploads it; CI fails on a broken link in either.
+- **Publication** on crates.io, every crate but `caroli-validation` and `caroli-bench`, all at
+  the workspace's version; docs.rs builds their API reference (`caroli-gpu` for Linux and macOS,
+  with `cuda`, its macOS- and CUDA-only items marked). The internal dependencies carry their
+  version; `caroli-gpu`'s dev-dependencies on the crates above it are by path alone, so that
+  Cargo leaves them out of its package. `rust-version` (1.88) is checked by CI, as is
+  `cargo package` of every published crate. faer is taken without its `npy` and `rand` features,
+  which caroli does not use. The release steps are in `CONTRIBUTING.md`.
 
 ## Validation
 

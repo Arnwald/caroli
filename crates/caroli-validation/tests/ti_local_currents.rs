@@ -38,7 +38,7 @@ fn check(case: &str, couplage: i32) {
 
     // Impurity positions written by the thesis program: x_rand(N_imp), y_rand(N_imp) (int32).
     let rec = &read_records(golden_dir(case).join("imp_00.dat")).unwrap()[0];
-    let ints: Vec<i32> = rec.chunks_exact(4).map(|c| i32::from_le_bytes(c.try_into().unwrap())).collect();
+    let ints: Vec<i32> = rec.as_chunks::<4>().0.iter().map(|c| i32::from_le_bytes(*c)).collect();
     let n = imp.sites.len();
     assert_eq!(ints.len(), 2 * n, "{case}: number of impurities");
     for (k, s) in imp.sites.iter().enumerate() {

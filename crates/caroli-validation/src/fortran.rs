@@ -37,7 +37,7 @@ pub fn read_records(path: impl AsRef<Path>) -> std::io::Result<Vec<Vec<u8>>> {
 
 /// A record read as little-endian `f64` values.
 pub fn as_f64(record: &[u8]) -> Vec<f64> {
-    record.chunks_exact(8).map(|c| f64::from_le_bytes(c.try_into().unwrap())).collect()
+    record.as_chunks::<8>().0.iter().map(|c| f64::from_le_bytes(*c)).collect()
 }
 
 /// Lines of text outputs that change from run to run (timings written by the programs).

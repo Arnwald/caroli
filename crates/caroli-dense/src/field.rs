@@ -132,10 +132,10 @@ impl Field for c32 {
 
     fn schur(f: MatRef<'_, Self>, ne: usize) -> Option<(Mat<Self>, Mat<Self>)> {
         #[cfg(all(target_os = "macos", feature = "accelerate"))]
-        if crate::use_accelerate() {
-            if let Some(result) = crate::accelerate::schur_c32(f, ne, Self::PIVOT_TOL) {
-                return result;
-            }
+        if crate::use_accelerate()
+            && let Some(result) = crate::accelerate::schur_c32(f, ne, Self::PIVOT_TOL)
+        {
+            return result;
         }
         faer_schur(f, ne)
     }

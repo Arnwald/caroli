@@ -21,7 +21,7 @@ fn flatten(z: &[c64]) -> Vec<f64> {
 }
 
 fn unflatten(x: &[f64]) -> Vec<c64> {
-    x.chunks_exact(2).map(|v| c64::new(v[0], v[1])).collect()
+    x.as_chunks::<2>().0.iter().map(|&[re, im]| c64::new(re, im)).collect()
 }
 
 fn config(total: usize) -> LaunchConfig {

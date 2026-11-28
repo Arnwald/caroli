@@ -93,10 +93,16 @@ pub(crate) fn encode(z: &[c64], precision: Precision) -> Vec<f32> {
 
 pub(crate) fn decode(data: &[f32], precision: Precision) -> Vec<c64> {
     match precision {
-        Precision::Single => data.chunks_exact(2).map(|v| c64::new(v[0] as f64, v[1] as f64)).collect(),
+        Precision::Single => {
+            data.as_chunks::<2>().0.iter().map(|&[re, im]| c64::new(re as f64, im as f64)).collect()
+        }
         Precision::DoubleSingle => data
-            .chunks_exact(4)
-            .map(|v| c64::new(v[0] as f64 + v[1] as f64, v[2] as f64 + v[3] as f64))
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .map(|&[re_hi, re_lo, im_hi, im_lo]| {
+                c64::new(re_hi as f64 + re_lo as f64, im_hi as f64 + im_lo as f64)
+            })
             .collect(),
     }
 }

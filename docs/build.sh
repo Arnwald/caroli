@@ -7,13 +7,14 @@
 #
 # The published pages are those of macOS with the `cuda` feature, so that they show every
 # backend (Accelerate and Metal exist only on macOS). From Linux, the macOS target needs
-# `rustup target add aarch64-apple-darwin` and a C compiler for it (clang:
-# CC_aarch64_apple_darwin=clang CFLAGS_aarch64_apple_darwin=--target=arm64-apple-macos11).
+# `rustup target add aarch64-apple-darwin` (no C compiler: no dependency compiles C for it).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 command -v zola > /dev/null || { echo "zola not found: install Zola 0.23 (https://www.getzola.org)"; exit 1; }
 zola --root docs build
+# /api/ is rustdoc's: a page of the site there would be overwritten below.
+[ ! -e docs/public/api ] || { echo "a page of the site is published at /api/, where the API reference goes"; exit 1; }
 
 # Every crate but the validation and the benchmarks; a broken intra-doc link is an error.
 RUSTDOCFLAGS="${RUSTDOCFLAGS:-} -D warnings" cargo doc --workspace --no-deps --features caroli-gpu/cuda \

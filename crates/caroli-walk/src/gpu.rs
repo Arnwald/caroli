@@ -160,7 +160,7 @@ fn cpu_segment(
         let next = next_checkpoint(t, last, every).min(end);
         walk.steps(psi, next - t);
         t = next;
-        if t % every == 0 || t == last {
+        if t.is_multiple_of(every) || t == last {
             observe(t, psi);
         }
     }
