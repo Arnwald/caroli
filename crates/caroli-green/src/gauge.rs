@@ -2,9 +2,10 @@
 //!
 //! A model built with [`Model::with_field`] uses the Landau gauge invariant along x. A lead along
 //! another direction `d` needs the Landau gauge invariant along `d`, which differs by a gradient
-//! `∇χ` ([`caroli_model::gauge::landau_x_to_along`]). The transport constructors express each
-//! lead in its own gauge, and the device-lead couplings in the mixed gauge: the device keeps its
-//! gauge, so its Green's function and the transmissions do not change.
+//! `∇χ` ([`caroli_model::gauge::landau_x_to_along`]). The multi-terminal constructors express
+//! each lead in its own gauge and the device-lead couplings in the mixed gauge: the device keeps
+//! its gauge, so its Green's function and the transmissions do not change. The two-terminal
+//! constructors take the whole device into the gauge of the transport axis.
 
 use caroli_lattice::{Cell, Region};
 use caroli_model::{CMat, Model, SparseMatrix, c64};

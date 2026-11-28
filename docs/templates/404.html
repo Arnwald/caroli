@@ -1,0 +1,33 @@
+{#- Zola writes one 404 page for the whole site. -#}
+{%- set root = get_section(path="_index.md") -%}
+{%- set langs = [config.default_language] -%}
+<!doctype html>
+<html lang="{{ config.default_language }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ trans(key="not_found", lang=config.default_language) }} - {{ config.title }}</title>
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="light dark">
+<script>try{var t=localStorage.getItem("caroli-docs-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="icon" href="{{ get_url(path='favicon.svg') }}" type="image/svg+xml">
+<link rel="stylesheet" href="{{ get_url(path='docs.css', cachebust=true) }}">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="{{ config.extra.site_url }}"><img src="{{ get_url(path='logo.svg') }}" alt="DEM Audio" width="125" height="35"></a>
+  <a class="brand-doc" href="{{ root.permalink }}">{{ config.extra.product }} <span>{{ trans(key="documentation", lang=config.default_language) }}</span></a>
+</header>
+<main class="main not-found">
+  {%- for l in langs %}
+  {%- set home = root %}
+  <section lang="{{ l }}">
+    <h1>{{ trans(key="not_found", lang=l) }}</h1>
+    <hr class="rule">
+    <p>{{ trans(key="not_found_text", lang=l) }}</p>
+    <p><a href="{{ home.permalink }}">{{ trans(key="not_found_home", lang=l) }}</a></p>
+  </section>
+  {%- endfor %}
+</main>
+</body>
+</html>

@@ -96,8 +96,9 @@ impl Fft2 {
     }
 }
 
-/// `M(k) = Σ_n H_{0,n} e^{+ik·n}` on the `n × n` k grid (index `kx + n·ky`, FFT order) for a
-/// model whose lattice has a single site per cell.
+/// `M(k) = Σ_n H_{0,n} e^{+ik·n}` on the `n × n` k grid (index `kx + n·ky`, FFT order): the
+/// Bloch blocks of the whole unit cell, any number of sublattices. The site-dependent on-site
+/// terms of the model at the cell of the origin enter too: pass the clean model.
 pub fn kinetic_from_model(model: &Model, n: usize) -> Vec<CMat> {
     let cell = Region::cuboid(model.lattice(), [1, 1, 0]);
     (0..n * n)

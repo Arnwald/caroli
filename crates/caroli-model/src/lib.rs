@@ -195,10 +195,12 @@ pub mod gauge {
 
     /// The gauge function `χ` that takes [`landau_x`] to the Landau gauge invariant along the
     /// in-plane direction `d`, `A_d = −b (r·n) d` with `n = ẑ × d`: `A_d = A_x + ∇χ`. In the new
-    /// gauge, the hopping `⟨i| H |j⟩` picks up `exp(i (χ(r_i) − χ(r_j)))`.
+    /// gauge, the hopping `⟨i| H |j⟩` picks up `exp(i (χ(r_i) − χ(r_j)))`. A direction along z,
+    /// the field's, needs no change (`χ = 0`): [`landau_x`] does not depend on z.
     pub fn landau_x_to_along(b: f64, d: Vec3) -> impl Fn(Vec3) -> f64 + Send + Sync + Clone {
         let norm = d[0].hypot(d[1]);
-        let (dx, dy) = (d[0] / norm, d[1] / norm);
+        // Along z, (dx, dy) = (1, 0) makes χ vanish: the gauge along x is kept.
+        let (dx, dy) = if norm > 0.0 { (d[0] / norm, d[1] / norm) } else { (1.0, 0.0) };
         // ∇χ = M r with M = b [[dx dy, dy²], [dy², −dx dy]] (symmetric: A_d − A_x is a gradient).
         move |r| 0.5 * b * (dx * dy * r[0] * r[0] + 2.0 * dy * dy * r[0] * r[1] - dx * dy * r[1] * r[1])
     }

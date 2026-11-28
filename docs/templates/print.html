@@ -1,0 +1,57 @@
+{#- The whole documentation on one page (content/print.md); opens
+    the print dialog once images and formulas are ready. Order: the introduction, the titled
+    parts, then the untitled ones (the release notes, long and of little use on paper, come last).
+    docs.js also reads this page to build the search index (one entry per heading, from the
+    <article data-url data-title data-part> blocks). -#}
+{%- set suffix = ".md" if lang == config.default_language else "." ~ lang ~ ".md" -%}
+{%- set root = get_section(path="_index" ~ suffix) -%}
+{%- set titled = [part for part in root.extra.parts if part.title or ""] -%}
+{%- set untitled = [part for part in root.extra.parts if not (part.title or "")] -%}
+{%- set parts = [...titled, ...untitled] -%}
+<!doctype html>
+<html lang="{{ lang }}" data-theme="light" data-theme-choice="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ config.title }}</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="{{ get_url(path='favicon.svg') }}" type="image/svg+xml">
+<link rel="stylesheet" href="{{ get_url(path='docs.css', cachebust=true) }}">
+<script src="{{ get_url(path='docs.js', cachebust=true) }}" defer></script>
+</head>
+<body class="print-all" data-root="{{ get_url(path='/') }}">
+<div class="print-bar">
+  <a href="{{ root.permalink }}">{{<icon name="chevron-left" />}}{{ trans(key="back", lang=lang) }}</a>
+  <button type="button" class="pill" onclick="window.print()">{{<icon name="print" />}}{{ trans(key="print", lang=lang) }}</button>
+</div>
+<main class="print-doc">
+  <header class="print-cover">
+    <img src="{{ get_url(path='logo-dark.svg') }}" alt="DEM Audio" width="200" height="56">
+    <h1>{{ config.title }}</h1>
+    <hr class="rule">
+    <ul class="print-contents">
+      <li>{{ root.extra.nav or root.title }}</li>
+      {% for part in parts %}
+        {% if part.title or "" %}<li class="print-contents-part">{{ part.title }}</li>{% endif %}
+        {% set paths = [part.index, ...part.pages] if (part.index or "") else part.pages %}
+        {% for path in paths %}{% set pg = get_page(path=path) %}<li>{{ pg.title }}</li>{% endfor %}
+      {% endfor %}
+    </ul>
+  </header>
+
+  <article class="print-page" data-url="{{ root.permalink }}" data-title="{{ root.extra.nav or root.title }}">
+    <h1>{{ root.extra.nav or root.title }}</h1>
+    <div class="doc-body">{{ root.content | safe }}</div>
+  </article>
+  {% for part in parts %}
+    {% set paths = [part.index, ...part.pages] if (part.index or "") else part.pages %}
+    {% for path in paths %}{% set pg = get_page(path=path) %}
+    <article class="print-page" data-url="{{ pg.permalink }}" data-title="{{ pg.title }}"{% if part.title or "" %} data-part="{{ part.title }}"{% endif %}>
+      <h1>{{ pg.title }}{% if pg.extra.locked or false %} <span class="badge">{{<icon name="lock" />}}{{ trans(key="license", lang=lang) }}</span>{% endif %}</h1>
+      <div class="doc-body">{{ pg.content | safe }}</div>
+    </article>
+    {% endfor %}
+  {% endfor %}
+</main>
+</body>
+</html>

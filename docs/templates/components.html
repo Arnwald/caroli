@@ -1,0 +1,10 @@
+{# Inline SVG from docs/icons/ (stroke icons, colour follows the text). #}
+{% component icon(name: string) -%}
+{{ load_data(path="icons/" ~ name ~ ".svg", format="plain") | safe }}
+{%- endcomponent icon %}
+
+{# A figure from docs/images/ (the same in both themes): {{<img src="born_phase.png" alt="..." />}}. #}
+{% component img(src: string, alt: string = "", width: integer = 1600) -%}
+{%- set im = resize_image(path="images/" ~ src, width=width, height=20000, op="fit", format="webp") -%}
+<span class="shot"><img src="{{ im.url }}" width="{{ (im.orig_width / 2) | round | int }}" height="{{ (im.orig_height / 2) | round | int }}" alt="{{ alt }}" loading="lazy" decoding="async"></span>
+{%- endcomponent img %}

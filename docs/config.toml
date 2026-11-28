@@ -1,0 +1,75 @@
+# caroli documentation: the mathematics and the physics of every method, built with Zola 0.23
+# (`docs/build.sh`, or `zola build` in this folder) on the model of LinFIR's and Huygens's, whose
+# look, templates, styles and search it shares. Zola reads only config.toml, content/,
+# templates/, static/ and images/: the other files of docs/ (development.md, the Born addendum…)
+# are notes outside the site.
+#
+# base_url is a path, not a full URL: every link comes out as /doc/caroli/..., which works on
+# demaudio.com/doc/caroli/ and on any local server serving the same prefix. `zola serve`
+# replaces it with its own address for the preview. The API reference (rustdoc) is published
+# beside it, at /doc/caroli/api/ (`docs/build.sh` puts it into public/api/).
+base_url = "/doc/caroli"
+title = "caroli Documentation"
+default_language = "en"
+compile_sass = false
+build_search_index = false   # docs.js builds its own index from the print page
+generate_feeds = false
+# templates/sitemap.xml writes full demaudio.com addresses, for the site's robots.txt.
+generate_sitemap = true
+generate_robots_txt = false
+minify_html = true
+
+# The templates' words. `$product` is extra.product.
+[translations]
+language = "English"
+description = "Documentation of caroli, a Rust toolbox for electronic transport in materials: tight-binding models, Green's functions, Keldysh, the Born approximation, the kernel polynomial method, time evolution and quantum walks."
+documentation = "Documentation"
+docs = "Docs"
+skip = "Skip to content"
+menu = "Menu"
+search = "Search"
+search_label = "Search the documentation"
+search_none = "No results for “$query”."
+search_loading = "Loading…"
+search_unavailable = "Search is not available right now."
+theme = "Theme"
+theme_system = "System"
+theme_light = "Light"
+theme_dark = "Dark"
+print_all = "Print the whole documentation"
+print = "Print"
+back = "Back to the documentation"
+on_this_page = "On this page"
+breadcrumb = "Breadcrumb"
+pager = "Previous and next pages"
+previous = "Previous"
+next = "Next"
+contact = "Contact"
+license = "License"
+requires_license = "Requires a license"
+feature_requires_license = "This feature requires a $product license"
+image = "Image"
+api = "API"
+api_title = "The API reference: every crate, type and function (rustdoc)"
+source_title = "The source code on GitHub"
+not_found = "Page not found"
+not_found_text = "This page does not exist, or it moved when the documentation was reorganised."
+not_found_home = "Go to the documentation home page"
+
+[markdown]
+smart_punctuation = false
+insert_anchor_links = "heading"
+
+[extra]
+product = "caroli"
+category = "DeveloperApplication"
+os = "macOS, Linux"
+share_image = ""
+# Indexed by search engines (no noindex meta, and the sitemap).
+listed = true
+site_url = "https://demaudio.com/"
+site = "https://demaudio.com"
+product_url = "https://github.com/Arnwald/caroli"
+contact_url = "https://demaudio.com/contact/"
+# The API reference, relative to base_url: the facade crate's page.
+api_path = "api/caroli/index.html"

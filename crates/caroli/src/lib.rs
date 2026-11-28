@@ -1,7 +1,14 @@
 //! caroli — a toolbox for electronic transport in materials.
 //!
-//! Build a tight-binding system ([`lattice`], [`model`]), cut it into slices between leads and
-//! compute steady-state transport with Green's functions ([`green`]).
+//! Build a tight-binding system ([`lattice`], [`model`], [`disorder`]), cut it into slices
+//! between leads and compute steady-state transport with Green's functions ([`green`]), its
+//! non-equilibrium densities and currents ([`keldysh`]), disorder averages ([`born`]), spectral
+//! densities and conductivities ([`kpm`], [`torus`]), time evolution ([`dynamics`]), quantum walks
+//! ([`walk`]), some of it on the GPU ([`gpu`]).
+//!
+//! These pages document the API. The mathematics and the physics of every method (equations,
+//! conventions, algorithms, accuracy and validation) are in the
+//! [caroli documentation](https://demaudio.com/doc/caroli/).
 //!
 //! ```
 //! use caroli::prelude::*;

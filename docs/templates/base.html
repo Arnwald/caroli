@@ -1,0 +1,191 @@
+{#- Shared shell (Huygens's and LinFIR's): dark header (as on demaudio.com), sidebar, content,
+    "On this page" column. Every word goes through trans(key=…, lang=lang) (config.toml's
+    translations). Sidebar order, previous/next and breadcrumb come from `extra.parts` in the
+    introduction, content/_index.md. -#}
+{%- set suffix = ".md" if lang == config.default_language else "." ~ lang ~ ".md" -%}
+{%- set root_path = "_index" ~ suffix -%}
+{%- set root = get_section(path=root_path) -%}
+{%- set print_page = get_page(path="print" ~ suffix) -%}
+{%- set p = page or section -%}
+{%- set here = p.relative_path -%}
+{#- Reading order: the introduction, then every part (its index page first). -#}
+{%- set order = [root_path] -%}
+{%- for part in root.extra.parts -%}
+  {%- if part.index or "" %}{% set_global order = [...order, part.index] %}{% endif -%}
+  {%- set_global order = [...order, ...part.pages] -%}
+{%- endfor -%}
+{%- set pos = -1 -%}
+{%- for o in order %}{% if o == here %}{% set_global pos = loop.index0 %}{% endif %}{% endfor -%}
+{%- set part_title = "" -%}{%- set part_url = "" -%}
+{%- for part in root.extra.parts -%}
+  {%- if part.title or "" -%}
+    {%- if here in part.pages or here == (part.index or "") -%}
+      {%- set_global part_title = part.title -%}
+      {%- if part.index or "" %}{% set ip = get_page(path=part.index) %}{% set_global part_url = ip.permalink %}{% endif -%}
+    {%- endif -%}
+  {%- endif -%}
+{%- endfor -%}
+<!doctype html>
+<html lang="{{ lang }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+{%- set page_title = root.extra.home_title if here == root_path else p.title ~ " - " ~ config.title -%}
+{%- set page_description = p.description or trans(key="description", lang=lang) -%}
+{%- set page_url = config.extra.site ~ p.permalink -%}
+{#- The picture shown when a page is shared (social networks, chats), when there is one: the top
+    of the main window, static/<config.extra.share_image> (1200 × 630). -#}
+{%- set share_image_url = config.extra.site ~ get_url(path=config.extra.share_image) if config.extra.share_image or "" else "" -%}
+<title>{{ page_title }}</title>
+<meta name="description" content="{{ page_description }}">
+{%- if not (config.extra.listed or false) %}
+<meta name="robots" content="noindex, nofollow">
+{%- endif %}
+<link rel="canonical" href="{{ page_url }}">
+{%- for t in p.translations %}
+<link rel="alternate" hreflang="{{ t.lang }}" href="{{ config.extra.site ~ t.permalink }}">
+{%- endfor %}
+<meta property="og:type" content="{% if here == root_path %}website{% else %}article{% endif %}">
+<meta property="og:site_name" content="DEM Audio">
+<meta property="og:title" content="{{ page_title }}">
+<meta property="og:description" content="{{ page_description }}">
+<meta property="og:url" content="{{ page_url }}">
+{%- if share_image_url %}
+<meta property="og:image" content="{{ share_image_url }}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+{%- endif %}
+<meta name="twitter:card" content="summary_large_image">
+{#- Structured data for search engines: the page as a technical article about the product, by DEM
+    Audio, and its place in the documentation (shown as a breadcrumb in search results). -#}
+<script type="application/ld+json">
+{"@context": "https://schema.org", "@graph": [
+{"@type": "{% if here == root_path %}WebPage{% else %}TechArticle{% endif %}", "headline": {{ p.title | json_encode | safe }}, "description": {{ page_description | json_encode | safe }}, "url": {{ page_url | json_encode | safe }}, "inLanguage": {{ lang | json_encode | safe }}, "image": {{ share_image_url | json_encode | safe }},
+ "publisher": {"@type": "Organization", "name": "DEM Audio", "url": {{ config.extra.site_url | json_encode | safe }}},
+ "about": {"@type": "SoftwareApplication", "name": {{ config.extra.product | json_encode | safe }}, "url": {{ config.extra.product_url | json_encode | safe }}, "applicationCategory": {{ config.extra.category | json_encode | safe }}, "operatingSystem": {{ config.extra.os | json_encode | safe }}}},
+{"@type": "BreadcrumbList", "itemListElement": [
+ {"@type": "ListItem", "position": 1, "name": {{ config.title | json_encode | safe }}, "item": {{ (config.extra.site ~ root.permalink) | json_encode | safe }}}
+ {%- if here != root_path %}{% if part_title and part_url and part_url != p.permalink %},
+ {"@type": "ListItem", "position": 2, "name": {{ part_title | json_encode | safe }}, "item": {{ (config.extra.site ~ part_url) | json_encode | safe }}},
+ {"@type": "ListItem", "position": 3, "name": {{ p.title | json_encode | safe }}, "item": {{ page_url | json_encode | safe }}}
+ {%- else %},
+ {"@type": "ListItem", "position": 2, "name": {{ p.title | json_encode | safe }}, "item": {{ page_url | json_encode | safe }}}
+ {%- endif %}{% endif %}]}
+]}
+</script>
+<meta name="color-scheme" content="light dark">
+{#- Theme before first paint: "light" or "dark" when chosen, otherwise the system's. -#}
+<script>try{var t=localStorage.getItem("caroli-docs-theme");document.documentElement.dataset.themeChoice=t=t==="light"||t==="dark"?t:"auto";if(t!=="auto")document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.themeChoice="auto"}</script>
+<link rel="icon" href="{{ get_url(path='favicon.svg') }}" type="image/svg+xml">
+<link rel="icon" href="{{ get_url(path='favicon.png') }}" sizes="32x32">
+<link rel="preload" href="{{ get_url(path='fonts/Inter-Regular.woff2') }}" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{{ get_url(path='docs.css', cachebust=true) }}">
+<script src="{{ get_url(path='docs.js', cachebust=true) }}" defer></script>
+{% block head %}{% endblock head %}
+</head>
+{#- What docs.js says, in the page's language. -#}
+<body data-root="{{ get_url(path='/') }}" data-search-none="{{ trans(key='search_none', lang=lang) }}" data-search-loading="{{ trans(key='search_loading', lang=lang) }}" data-search-unavailable="{{ trans(key='search_unavailable', lang=lang) }}" data-image="{{ trans(key='image', lang=lang) }}">
+<a class="skip" href="#content">{{ trans(key="skip", lang=lang) }}</a>
+<header class="topbar">
+  <button class="icon-btn nav-btn" type="button" aria-label="{{ trans(key='menu', lang=lang) }}" aria-controls="sidebar" aria-expanded="false">{{<icon name="menu" />}}</button>
+  <a class="brand" href="{{ config.extra.site_url }}" title="DEM Audio"><img src="{{ get_url(path='logo.svg') }}" alt="DEM Audio" width="125" height="35"></a>
+  <a class="brand-doc" href="{{ root.permalink }}">{{ config.extra.product }} <span>{{ trans(key="documentation", lang=lang) }}</span></a>
+  <div class="search" role="search">
+    <span class="search-icon">{{<icon name="search" />}}</span>
+    <input id="search" type="search" placeholder="{{ trans(key='search', lang=lang) }}" autocomplete="off" spellcheck="false" aria-label="{{ trans(key='search_label', lang=lang) }}" aria-controls="search-results" aria-expanded="false">
+    <kbd class="search-key" aria-hidden="true">/</kbd>
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <div class="actions">
+    <button class="icon-btn search-btn" type="button" aria-label="{{ trans(key='search', lang=lang) }}">{{<icon name="search" />}}</button>
+    <div class="theme">
+      <button class="icon-btn theme-btn" type="button" aria-label="{{ trans(key='theme', lang=lang) }}" aria-haspopup="true" aria-expanded="false" title="{{ trans(key='theme', lang=lang) }}">
+        <span class="ti ti-auto">{{<icon name="auto" />}}</span><span class="ti ti-light">{{<icon name="sun" />}}</span><span class="ti ti-dark">{{<icon name="moon" />}}</span>
+      </button>
+      <ul class="theme-menu" role="menu" hidden>
+        <li role="none"><button type="button" role="menuitemradio" data-theme-set="auto">{{<icon name="auto" />}}<span>{{ trans(key="theme_system", lang=lang) }}</span>{{<icon name="check" />}}</button></li>
+        <li role="none"><button type="button" role="menuitemradio" data-theme-set="light">{{<icon name="sun" />}}<span>{{ trans(key="theme_light", lang=lang) }}</span>{{<icon name="check" />}}</button></li>
+        <li role="none"><button type="button" role="menuitemradio" data-theme-set="dark">{{<icon name="moon" />}}<span>{{ trans(key="theme_dark", lang=lang) }}</span>{{<icon name="check" />}}</button></li>
+      </ul>
+    </div>
+    <a class="icon-btn print-btn" href="{{ print_page.permalink }}" title="{{ trans(key='print_all', lang=lang) }}" aria-label="{{ trans(key='print_all', lang=lang) }}">{{<icon name="print" />}}</a>
+    <a class="pill pill-quiet" href="{{ get_url(path=config.extra.api_path) }}" title="{{ trans(key='api_title', lang=lang) }}">{{ trans(key="api", lang=lang) }}</a>
+    <a class="pill" href="{{ config.extra.product_url }}" title="{{ trans(key='source_title', lang=lang) }}">GitHub {{<icon name="external" />}}</a>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="sidebar" id="sidebar" aria-label="{{ trans(key='documentation', lang=lang) }}">
+    <nav class="nav">
+      <ul>
+        <li><a href="{{ root.permalink }}"{% if here == root_path %} aria-current="page"{% endif %}>{{ root.extra.nav or root.title }}</a></li>
+      </ul>
+      {% for part in root.extra.parts %}
+      {% if part.title or "" %}
+      <p class="nav-part">
+        {%- if part.index or "" %}{% set ip = get_page(path=part.index) %}<a href="{{ ip.permalink }}"{% if here == part.index %} aria-current="page"{% endif %}>{{ part.title }}</a>
+        {%- else %}{{ part.title }}{% endif -%}
+      </p>
+      {% endif %}
+      <ul>
+        {% for path in part.pages %}{% set pg = get_page(path=path) %}
+        <li><a href="{{ pg.permalink }}"{% if here == path %} aria-current="page"{% endif %}>{{ pg.extra.nav or pg.title }}{% if pg.extra.locked or false %}<span class="lock" title="{{ trans(key='requires_license', lang=lang) }}">{{<icon name="lock" />}}</span>{% endif %}</a></li>
+        {% endfor %}
+      </ul>
+      {% endfor %}
+    </nav>
+  </aside>
+
+  <main class="main" id="content">
+    {% if here != root_path %}
+    <nav class="crumbs" aria-label="{{ trans(key='breadcrumb', lang=lang) }}">
+      <a href="{{ root.permalink }}">{{ trans(key="docs", lang=lang) }}</a>
+      {%- if part_title %}<span aria-hidden="true">/</span>{% if part_url and part_url != p.permalink %}<a href="{{ part_url }}">{{ part_title }}</a>{% else %}<span>{{ part_title }}</span>{% endif %}{% endif %}
+    </nav>
+    {% endif %}
+    <h1>{{ p.title }}{% if p.extra.locked or false %} <span class="badge" title="{{ trans(key='feature_requires_license', lang=lang) | replace(from='$product', to=config.extra.product) }}">{{<icon name="lock" />}}{{ trans(key="license", lang=lang) }}</span>{% endif %}</h1>
+    <hr class="rule">
+    {%- set toc = p.toc %}
+    {% if toc %}
+    <details class="toc-inline">
+      <summary>{{ trans(key="on_this_page", lang=lang) }}</summary>
+      <ul>{% for h in toc %}<li><a href="#{{ h.id }}">{{ h.title }}</a></li>{% endfor %}</ul>
+    </details>
+    {% endif %}
+    <div class="doc-body">
+      {{ p.content | safe }}
+    </div>
+
+    <nav class="pager" aria-label="{{ trans(key='pager', lang=lang) }}">
+      {%- if pos > 0 %}{% set prev = order[pos - 1] %}{% set pp = root if prev == root_path else get_page(path=prev) %}
+      <a class="pager-prev" href="{{ pp.permalink }}" rel="prev"><span class="pager-dir">{{<icon name="chevron-left" />}}{{ trans(key="previous", lang=lang) }}</span><span class="pager-title">{{ pp.extra.nav or pp.title }}</span></a>
+      {%- endif %}
+      {%- if pos >= 0 and pos < (order | length) - 1 %}{% set nn = get_page(path=order[pos + 1]) %}
+      <a class="pager-next" href="{{ nn.permalink }}" rel="next"><span class="pager-dir">{{ trans(key="next", lang=lang) }}{{<icon name="chevron-right" />}}</span><span class="pager-title">{{ nn.extra.nav or nn.title }}</span></a>
+      {%- endif %}
+    </nav>
+
+    <footer class="doc-footer">
+      <a href="{{ config.extra.site_url }}">DEM Audio</a>
+      <a href="{{ get_url(path=config.extra.api_path) }}">{{ trans(key="api", lang=lang) }}</a>
+      <a href="{{ config.extra.product_url }}">GitHub</a>
+      <a href="{{ config.extra.contact_url }}">{{ trans(key="contact", lang=lang) }}</a>
+    </footer>
+  </main>
+
+  <aside class="toc" aria-label="{{ trans(key='on_this_page', lang=lang) }}">
+    {% if toc %}
+    <p class="toc-title">{{ trans(key="on_this_page", lang=lang) }}</p>
+    <ul>
+      {% for h in toc %}
+      <li><a href="#{{ h.id }}">{{ h.title }}</a>
+        {% if h.children %}<ul>{% for c in h.children %}<li><a href="#{{ c.id }}">{{ c.title }}</a></li>{% endfor %}</ul>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </aside>
+</div>
+<div class="scrim" hidden></div>
+</body>
+</html>

@@ -79,10 +79,11 @@ The dependencies only go downward: lattice ← model ← green ← caroli, and d
   (x or y) and symmetric gauges; `b` is the phase per unit area, so the flux quantum is 2π.
   - `Model::with_field(b)` sets a uniform field. The model works in the Landau gauge
     invariant along x; each lead along a direction `d` is taken to the Landau gauge invariant
-    along `d` by `ψ → exp(iχ) ψ`, with `χ` quadratic. The device keeps its gauge and the
-    device-lead couplings are mixed, so leads can point in any direction, as with Kwant's
-    `magnetic_gauge`. With `with_peierls` (any field), each lead must already see a gauge
-    invariant along it.
+    along `d` by `ψ → exp(iχ) ψ`, with `χ` quadratic (none along z, the field's direction). A
+    multi-terminal device keeps its gauge and the device-lead couplings are mixed, so leads can
+    point in any direction, as with Kwant's `magnetic_gauge`; a two-terminal device is taken
+    whole into the gauge of its axis. With `with_peierls` (any field), each lead must already
+    see a gauge invariant along it.
   - Every transport constructor checks that the lead Hamiltonian is the same from cell to cell
     (in the lead's gauge), and panics otherwise.
   - Tests:
@@ -187,7 +188,9 @@ The dependencies only go downward: lattice ← model ← green ← caroli, and d
     ribbon sends each mode straight through, and the two solvers give the same matrix.
   - `NestedTwoTerminal::transmission_eigenvalues` (squared singular values of
     `W_L† G_LR W_R`) and `fano_factor` (shot noise); `Lead::bands` for lead band structures.
-  - Both solvers split independent blocks of orbitals, such as the spin blocks of BHZ.
+  - Both solvers split independent blocks of orbitals, such as the spin blocks of BHZ:
+    `NestedTwoTerminal` always, `TwoTerminal` in `transmissions` and `transmission_by_blocks`
+    (its `transmission` solves the whole cross-section).
   - `NestedTwoTerminal::self_energies` and `transmission_with` reuse the lead self-energies of
     one energy for every disorder configuration with the same leads. For BHZ at W = 128 the
     leads take 85 % of the time per energy, so a disorder average gets about 6× faster.
@@ -254,9 +257,21 @@ The dependencies only go downward: lattice ← model ← green ← caroli, and d
     physics (transmissions and sectors, scans with dependent parameters, ribbon and bulk bands,
     the dense spectrum, DOS sum rule and spin projections, SCBA, Stark breathing, the helical
     spin currents), the example inputs build, and the errors name the faulty key or name.
-- **Dev builds** optimise dependencies
 - **Dev builds** optimise dependencies (`[profile.dev.package."*"] opt-level = 3`); faer is
   unusable unoptimised.
+- **Memory safety**: the workspace lints deny unsafe code (`unsafe_code = "deny"`, every crate
+  opted in). The exceptions are the calls into Accelerate (`caroli-dense`), Metal and CUDA
+  (`caroli-gpu`), allowed at their module declaration, each block with its `SAFETY` reason
+  (`clippy::undocumented_unsafe_blocks`). Parallel loops over disjoint parts of a buffer cut it
+  into slices (`split_at_mut`, `chunks_mut`, rayon's `par_chunks_mut`): the CPU quantum walk did
+  it through a shared raw pointer until November 2026, when a public pass without a length check
+  was found to write past a short state. CI runs clippy on Linux, on macOS (where the Accelerate
+  and Metal modules are) and with the `cuda` feature.
+- **Documentation** (`docs/`, published at https://demaudio.com/doc/caroli/): the mathematics
+  and the physics of every method, a Zola site on the model of the author's LinFIR and Huygens
+  documentations (`docs/README.md`), and the API reference that rustdoc makes of the doc
+  comments, which every public item has (`missing_docs`). `docs/build.sh` builds both into
+  `docs/public`, `docs/publish.sh` uploads it; CI fails on a broken link in either.
 
 ## Validation
 
@@ -305,7 +320,10 @@ Golden cases with disorder use the same impurity configurations as the thesis.
    windows. Validated on `ti-lcur-*` (exact).
 6. ✅ Self-consistent Born approximation (`caroli-born`), validated on `ti-scba-*` (exact).
    The reduced (analytic) thesis SCBA differs from the general one by the sign of the mass
-   self-energy (recorded in the thesis reference). From any model: `Scba::from_model`.
+   self-energy, and its weight of the longitudinal fluctuations is too large by `1 + n_I`
+   (`v_z = (1 − n_I²) M_z² + …` for `(1 − n_I) M_z² + …`): the Born addendum
+   (`docs/born-addendum`) and `ScbaAnalytic::point_corrected` correct both. From any model:
+   `Scba::from_model`.
 7. ✅ Spectral tools: KPM (Chebyshev moments, Jackson kernel, stochastic trace) on tori
    (`caroli-torus`); validated on the TI and graphene KPM codes (exact). Kubo–Bastin
    conductivities (`caroli_kpm::kubo`, García, Covaci and Rappoport 2015, as Kwant's

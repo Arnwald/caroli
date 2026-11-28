@@ -38,8 +38,11 @@ driver at run time.
 - **The validation stays green.** `caroli-validation` compares caroli with the outputs of the
   author's thesis codes (`reference/baseline/golden`). These outputs are a frozen regression
   baseline: they are never re-recorded to make a change pass.
-- **Documentation.** Public items have doc comments, with an example when it helps.
-  `ARCHITECTURE.md` records the design choices and the roadmap: update it with the change.
+- **Documentation.** Public items have doc comments, with an example when it helps (the lint
+  `missing_docs` checks it). The page of the method in `docs/content`, the documentation of its
+  mathematics and physics, says what it computes: update it with the method
+  ([docs/README.md](docs/README.md)). `ARCHITECTURE.md` records the design choices and the
+  roadmap: update it with the change.
 - **Style.** `cargo fmt` and `cargo clippy` clean. Code, comments, documentation and commit
   messages are in English.
 - **No unsafe code.** The workspace lints refuse it (`unsafe_code = "deny"`). Only the calls into

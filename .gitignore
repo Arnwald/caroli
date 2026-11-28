@@ -2,3 +2,7 @@
 __pycache__/
 *.pyc
 /target/
+/docs/public/
+/docs/.env
+.env
+/docs/static/processed_images/

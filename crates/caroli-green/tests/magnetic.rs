@@ -189,3 +189,28 @@ fn hall_cross_chirality() {
         }
     }
 }
+
+/// A field along z and leads along z: the Landau gauge along x does not depend on z, so
+/// `with_field` changes nothing for these leads (χ = 0, where it used to be NaN and the
+/// constructor panicked). The transmission is that of the same gauge set by hand, an integer for
+/// a clean bar.
+#[test]
+fn leads_along_the_field() {
+    let chi = gauge::landau_x_to_along(0.3, [0.0, 0.0, 1.0]);
+    assert!([[0.0, 0.0, 0.0], [1.5, -2.0, 3.0]].iter().all(|&r| chi(r) == 0.0));
+    let cubic = || {
+        Model::new(Lattice::cubic(1.0, 1))
+            .hopping(0, 0, [1, 0, 0], one(-1.0))
+            .hopping(0, 0, [0, 1, 0], one(-1.0))
+            .hopping(0, 0, [0, 0, 1], one(-1.0))
+    };
+    let b = 0.2;
+    let region = Region::cuboid(cubic().lattice(), [5, 5, 6]);
+    let (field, by_hand) = (cubic().with_field(b), cubic().with_peierls(gauge::landau_x(b)));
+    let t = |m: &Model, e: f64| TwoTerminal::from_model(m, m, &region, 2).transmission(e).unwrap();
+    for e in [-4.5, -3.0, -1.2] {
+        let (t1, t2) = (t(&field, e), t(&by_hand, e));
+        assert!((t1 - t2).abs() < 1e-9, "E = {e}: {t1} with the field, {t2} by hand");
+        assert!((t1 - t1.round()).abs() < 1e-6 && t1 > 0.5, "E = {e}: T = {t1}");
+    }
+}

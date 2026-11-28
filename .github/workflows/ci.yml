@@ -30,6 +30,26 @@ jobs:
       # The CUDA backend builds without a GPU or a toolkit (its libraries load at run time).
       - run: cargo clippy -p caroli-gpu --all-targets --features cuda
 
+  docs:
+    name: documentation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      # The API reference of the published crates: a broken intra-doc link is an error.
+      - run: cargo doc --workspace --no-deps --features caroli-gpu/cuda --exclude caroli-validation --exclude caroli-bench
+        env:
+          RUSTDOCFLAGS: -D warnings
+      # The maths and physics site: Zola fails on a broken internal link or anchor.
+      - name: Install Zola
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"
+          curl -fsSL https://github.com/getzola/zola/releases/download/v0.23.6/zola-v0.23.6-x86_64-unknown-linux-gnu.tar.gz \
+            | tar -xz -C "$RUNNER_TEMP/bin"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - run: zola --root docs build
+
   test-linux:
     name: test (Linux, faer)
     runs-on: ubuntu-latest
