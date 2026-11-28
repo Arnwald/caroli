@@ -2,7 +2,8 @@
 
 `thesis-codes-in-rust/` is an article for the author's website (demaudio.com, a Zola site in a
 private repository), in its section Beyond audio (`content/beyond-audio/`), one folder per post,
-its images next to its `index.md`. Both copies stay identical: how caroli was rebuilt from the thesis codes, what the thesis was checked against, the
+its images next to its `index.md`; both copies stay identical. It tells how caroli was rebuilt
+from the thesis codes, what the thesis was checked against, the
 speed against Kwant, TBtrans and Quantica.jl, the memory error found in the quantum walk (the one
 place where the compiler's checks had been switched off) and the sign error of the Born analysis of
 Raymond, Verga and Demion (2015).
