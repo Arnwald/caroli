@@ -210,7 +210,7 @@ Every unsafe block carries a `SAFETY` comment that states why the call is sound 
 ## References
 
 - A. Demion, *Transport électronique dans le graphène et les isolants topologiques 2D en présence de désordre magnétique*, PhD thesis, Aix-Marseille Université (2015). The thesis whose codes give the golden cases.
-- L. Raymond, A. D. Verga, A. Demion, *Anomalous quantum Hall effect induced by disorder in topological insulators*, arXiv:1505.07145 (2015).
+- L. Raymond, A. D. Verga, A. Demion, *Anomalous quantum Hall effect induced by disorder in topological insulators*, Phys. Rev. B 92, 075101 (2015), arXiv:1505.07145.
 - A. Demion, A. D. Verga, *Nonlinear electric transport in graphene with magnetic disorder*, Phys. Rev. B **90**, 085412 (2014).
 - B. A. Bernevig, T. L. Hughes, S.-C. Zhang, *Quantum spin Hall effect and topological phase transition in HgTe quantum wells*, Science **314**, 1757 (2006). The BHZ model.
 - X.-L. Qi, Y.-S. Wu, S.-C. Zhang, *Topological quantization of the spin Hall effect in two-dimensional paramagnetic semiconductors*, Phys. Rev. B **74**, 085308 (2006). The Qi–Wu–Zhang model.

@@ -242,7 +242,7 @@ result against my thesis.
 - C. Caroli, R. Combescot, P. Nozières and D. Saint-James, *Direct calculation of the tunneling current*,
   J. Phys. C: Solid State Phys. 4, 916 (1971).
 - L. Raymond, A. D. Verga and A. Demion, *Anomalous quantum Hall effect induced by disorder in topological
-  insulators*, [arXiv:1505.07145](https://arxiv.org/abs/1505.07145) (2015).
+  insulators*, Phys. Rev. B 92, 075101 (2015), [arXiv:1505.07145](https://arxiv.org/abs/1505.07145).
 - A. Demion, *Transport électronique dans le graphène et les isolants topologiques 2D en présence de
   désordre magnétique*, PhD thesis, Aix-Marseille Université (2015).
 - J. Li, R.-L. Chu, J. K. Jain and S.-Q. Shen, *Topological Anderson insulator*, Phys. Rev. Lett. 102,

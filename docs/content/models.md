@@ -274,5 +274,5 @@ The presets graphene, chain, square, cubic and qwz are built by the `caroli` com
 - X.-L. Qi, Y.-S. Wu and S.-C. Zhang, *Topological quantization of the spin Hall effect in two-dimensional paramagnetic semiconductors*, Phys. Rev. B 74, 085308 (2006).
 - A. H. Castro Neto, F. Guinea, N. M. R. Peres, K. S. Novoselov and A. K. Geim, *The electronic properties of graphene*, Rev. Mod. Phys. 81, 109 (2009).
 - C. W. Groth, M. Wimmer, A. R. Akhmerov and X. Waintal, *Kwant: a software package for quantum transport*, New J. Phys. 16, 063065 (2014): value functions, and the discretisation of continuum models.
-- L. Raymond, A. D. Verga and A. Demion, *Anomalous quantum Hall effect induced by disorder in topological insulators*, arXiv:1505.07145 (2015): the same-g and opposite-g exchange couplings in the BHZ model.
+- L. Raymond, A. D. Verga and A. Demion, *Anomalous quantum Hall effect induced by disorder in topological insulators*, Phys. Rev. B 92, 075101 (2015), arXiv:1505.07145: the same-g and opposite-g exchange couplings in the BHZ model.
 - A. Demion, *Transport électronique dans le graphène et les isolants topologiques 2D en présence de désordre magnétique*, PhD thesis, Aix-Marseille Université (2015).

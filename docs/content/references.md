@@ -14,7 +14,7 @@ Every page lists the references of its own methods at its end. This page gathers
 
 - A. Demion, *Transport électronique dans le graphène et les isolants topologiques 2D en présence de désordre magnétique*, PhD thesis, Aix-Marseille Université (2015).
 - A. Demion and A. D. Verga, *Nonlinear electric transport in graphene with magnetic disorder*, Phys. Rev. B 90, 085412 (2014), arXiv:1406.3743.
-- L. Raymond, A. D. Verga and A. Demion, *Anomalous quantum Hall effect induced by disorder in topological insulators*, [arXiv:1505.07145](https://arxiv.org/abs/1505.07145) (2015).
+- L. Raymond, A. D. Verga and A. Demion, *Anomalous quantum Hall effect induced by disorder in topological insulators*, Phys. Rev. B 92, 075101 (2015), [arXiv:1505.07145](https://arxiv.org/abs/1505.07145).
 - A. Demion, *The sign of the mass self-energy in the Born analysis of "Anomalous quantum Hall effect induced by disorder in topological insulators"*, note (October 2026), [docs/born-addendum](https://github.com/Arnwald/caroli/tree/main/docs/born-addendum).
 
 ## Transport and Green's functions

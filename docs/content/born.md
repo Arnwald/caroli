@@ -352,7 +352,7 @@ caroli's example `ti_magnetic` draws the Born phase diagram from the general SCB
 
 ## References
 
-- L. Raymond, A. D. Verga, A. Demion, *Anomalous quantum Hall effect induced by disorder in topological insulators*.
+- L. Raymond, A. D. Verga, A. Demion, *Anomalous quantum Hall effect induced by disorder in topological insulators*, Phys. Rev. B 92, 075101 (2015), arXiv:1505.07145.
 - A. Demion, *Transport électronique dans le graphène et les isolants topologiques 2D en présence de désordre magnétique*, PhD thesis, Aix-Marseille Université, 2015.
 - A. Demion, *The sign of the mass self-energy in the Born analysis of "Anomalous quantum Hall effect induced by disorder in topological insulators"*, note, October 2026 ([born_addendum.pdf](https://github.com/Arnwald/caroli/blob/main/docs/born-addendum/born_addendum.pdf)).
 - B. A. Bernevig, T. L. Hughes, S.-C. Zhang, *Quantum spin Hall effect and topological phase transition in HgTe quantum wells*, Science 314, 1757 (2006).

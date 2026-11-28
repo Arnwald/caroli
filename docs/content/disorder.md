@@ -176,6 +176,6 @@ Crate `caroli-disorder` (re-exported as `caroli::disorder`; `Xoshiro256`, `Ander
 - G. L. Steele, D. Lea and C. H. Flood, *Fast splittable pseudorandom number generators*, Proc. OOPSLA 2014, ACM SIGPLAN Notices 49 (10), 453 (2014): splitmix64.
 - D. E. Knuth, *The Art of Computer Programming*, vol. 2, *Seminumerical Algorithms*, 3rd ed., Addison-Wesley (1997), § 3.4.2: random sampling and shuffling.
 - P. W. Anderson, *Absence of diffusion in certain random lattices*, Phys. Rev. 109, 1492 (1958).
-- L. Raymond, A. D. Verga and A. Demion, *Anomalous quantum Hall effect induced by disorder in topological insulators*, arXiv:1505.07145 (2015): magnetic impurities in the BHZ model, the same-g and opposite-g couplings.
+- L. Raymond, A. D. Verga and A. Demion, *Anomalous quantum Hall effect induced by disorder in topological insulators*, Phys. Rev. B 92, 075101 (2015), arXiv:1505.07145: magnetic impurities in the BHZ model, the same-g and opposite-g couplings.
 - A. Demion and A. D. Verga, *Nonlinear electric transport in graphene with magnetic disorder*, Phys. Rev. B 90, 085412 (2014).
 - A. Demion, *Transport électronique dans le graphène et les isolants topologiques 2D en présence de désordre magnétique*, PhD thesis, Aix-Marseille Université (2015).

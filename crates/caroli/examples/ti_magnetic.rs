@@ -1,8 +1,8 @@
 //! The 2D topological insulator with magnetic impurities of the author's thesis and of L. Raymond,
 //! A. D. Verga and A. Demion, "Anomalous quantum Hall effect induced by disorder in topological
-//! insulators": BHZ ribbons of HgTe (400 × 64 sites, between clean leads) whose 256 central
-//! columns carry classical magnetic impurities polarised along z, for the two exchange couplings,
-//! same-g (`g_E = g_H`) and opposite-g (`g_E = −g_H`).
+//! insulators", Phys. Rev. B 92, 075101 (2015): BHZ ribbons of HgTe (400 × 64 sites, between clean
+//! leads) whose 256 central columns carry classical magnetic impurities polarised along z, for the
+//! two exchange couplings, same-g (`g_E = g_H`) and opposite-g (`g_E = −g_H`).
 //!
 //! ```text
 //! cargo run --release -p caroli --example ti_magnetic -- FIGURE OUT_DIR [--paper] [--configs N]
