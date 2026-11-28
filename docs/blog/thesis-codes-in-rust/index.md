@@ -15,7 +15,8 @@ element solver for loudspeakers with Claude (the one behind the [BEM article](/b
 wanted to see what the same way of working would give on those old codes.
 
 The result is **caroli**, a Rust toolbox for quantum transport, named after the Caroli formula for the
-transmission. It is free software, on [GitHub](https://github.com/Arnwald/caroli), and its
+transmission. It is free software, on [GitHub](https://github.com/Arnwald/caroli) and
+[crates.io](https://crates.io/crates/caroli), and its
 [documentation](/doc/caroli/) describes the mathematics and the physics of every method. This article tells
 how it was made and what it found. It has nothing to do with audio, hence this separate section.
 
@@ -26,8 +27,8 @@ how it was made and what it found. It has nothing to do with audio, hence this s
 - On the same Hamiltonians, it computes a transmission **4.6 to 20 times faster** than the fastest of
   Kwant, TBtrans and Quantica.jl on one core, with 3 to 4.5 times less memory than Kwant on the largest
   two-terminal samples.
-- A review of its 27,000 lines found **one memory error**. It sat in a block where the compiler's checks
-  had been switched off for speed. The block is gone, the checks are back, and the speed is the same.
+- A review of its 27,000 lines found **one memory error**, in a block where the compiler's checks had
+  been switched off for speed. Rewritten with the checks on, that code runs as fast as before.
 - Rebuilding the self-consistent Born approximation from the Hamiltonian exposed a **sign error** in the
   analysis we published in 2015. With the sign corrected, the Born lines predict the one-channel plateau of
   our conductance maps over 99.9 % of its points instead of 20 %.
@@ -135,8 +136,6 @@ check, and hands them to the threads. On every case I tried, rings of 4 to 19 no
 and the time is the same or shorter. The workspace now refuses `unsafe` code outside the modules that call
 system libraries, and every block left there states why it is sound.
 
-The error was in the one place where the compiler had been told not to look.
-
 ---
 
 ## 5. The sign in the Born approximation
@@ -228,8 +227,9 @@ a [note in the repository](https://github.com/Arnwald/caroli/tree/main/docs/born
 ## 6. What comes next
 
 caroli is meant for the Journal of Open Source Software, which asks for six months of public history, so
-April 2027 at the earliest. Until then its interface may still change. It is used as a Rust library or
-through a command that reads a system and its calculations from a text file, and its
+April 2027 at the earliest. Until then its interface may still change. It is used as a Rust library
+(`cargo add caroli`) or through a command that reads a system and its calculations from a text file
+(`cargo install caroli-cli`), and its
 [documentation](/doc/caroli/) covers the mathematics and the physics of each method, with the API
 reference beside it.
 
