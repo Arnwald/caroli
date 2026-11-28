@@ -46,10 +46,11 @@ impl CudaDevice {
     /// Device `ordinal` with the kernels compiled.
     pub fn new(ordinal: usize) -> Result<Self, GpuError> {
         // cudarc panics when it cannot load a library: check first.
-        // SAFETY: these only try to open the shared libraries.
+        // SAFETY: this only tries to open the driver's shared library.
         if !unsafe { cudarc::driver::sys::is_culib_present() } {
             return Err(GpuError::Unavailable("CUDA driver library not found".into()));
         }
+        // SAFETY: this only tries to open NVRTC's shared library.
         if !unsafe { cudarc::nvrtc::sys::is_culib_present() } {
             return Err(GpuError::Unavailable("NVRTC library not found".into()));
         }

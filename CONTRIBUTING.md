@@ -42,6 +42,10 @@ driver at run time.
   `ARCHITECTURE.md` records the design choices and the roadmap: update it with the change.
 - **Style.** `cargo fmt` and `cargo clippy` clean. Code, comments, documentation and commit
   messages are in English.
+- **No unsafe code.** The workspace lints refuse it (`unsafe_code = "deny"`). Only the calls into
+  Accelerate, Metal and CUDA have some, in modules that allow it, each block with a `// SAFETY:`
+  comment saying why it holds. Parallel loops over disjoint parts of a buffer use
+  `split_at_mut`, `chunks_mut` and rayon's `par_chunks_mut`, not raw pointers.
 - **Conventions.** For the exchange coupling of magnetic impurities in the BHZ model, write
   **same-g** and **opposite-g** (g_E = ±g_H), not "ferro"/"antiferro" (these are not magnetic
   orders).

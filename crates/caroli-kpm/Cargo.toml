@@ -19,3 +19,6 @@ rayon.workspace = true
 
 [dev-dependencies]
 faer.workspace = true
+
+[lints]
+workspace = true

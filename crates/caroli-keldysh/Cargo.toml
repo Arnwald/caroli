@@ -11,3 +11,6 @@ repository.workspace = true
 caroli-lattice.workspace = true
 caroli-model.workspace = true
 caroli-green.workspace = true
+
+[lints]
+workspace = true

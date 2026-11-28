@@ -15,10 +15,14 @@
 
 use caroli_model::c64;
 
+// The calls into Metal (Objective-C, through objc2) and into CUDA's driver are unsafe by nature:
+// these three modules are the crate's only unsafe code, every block with its `SAFETY` reason.
 #[cfg(target_os = "macos")]
+#[allow(unsafe_code)]
 pub mod metal;
 
 #[cfg(target_os = "macos")]
+#[allow(unsafe_code)]
 mod metal_walk;
 
 #[cfg(target_os = "macos")]
@@ -28,6 +32,7 @@ pub use metal::{MetalDevice, MetalOperator};
 pub use metal_walk::{MAX_DEGREE, MetalWalk, WalkTables};
 
 #[cfg(feature = "cuda")]
+#[allow(unsafe_code)]
 pub mod cuda;
 
 #[cfg(feature = "cuda")]

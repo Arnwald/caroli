@@ -10,3 +10,6 @@ repository.workspace = true
 [dependencies]
 caroli-lattice.workspace = true
 caroli-model.workspace = true
+
+[lints]
+workspace = true

@@ -10,7 +10,10 @@
 //! [`set_backend`] chooses the library at run time (see [`Backend`]); the environment variable
 //! `CAROLI_DENSE_BACKEND` (`accelerate`, `faer`) sets the initial choice.
 
+// The calls into Accelerate's LAPACK and BLAS (C functions) are the crate's only unsafe code,
+// every block with its `SAFETY` reason.
 #[cfg(all(target_os = "macos", feature = "accelerate"))]
+#[allow(unsafe_code)]
 mod accelerate;
 mod field;
 mod schur;

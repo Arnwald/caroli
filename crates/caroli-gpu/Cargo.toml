@@ -27,3 +27,6 @@ caroli-lattice.workspace = true
 caroli-kpm.workspace = true
 caroli-dynamics.workspace = true
 caroli-disorder.workspace = true
+
+[lints]
+workspace = true

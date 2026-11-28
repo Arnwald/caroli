@@ -14,3 +14,6 @@ caroli-model.workspace = true
 faer.workspace = true
 rayon.workspace = true
 thiserror.workspace = true
+
+[lints]
+workspace = true

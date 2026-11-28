@@ -7,7 +7,12 @@ use num_traits::Float;
 use rayon::prelude::*;
 
 /// Spin configurations per parallel task.
+#[cfg(not(test))]
 const CHUNK: usize = 1 << 14;
+/// Small pieces in the tests, so that their small walks go through every way of cutting the rows
+/// (several pieces per row, edge spins above the piece).
+#[cfg(test)]
+const CHUNK: usize = 1 << 2;
 
 /// The real type of a state on the CPU: `f64`, or `f32` for half the memory traffic and twice
 /// the SIMD width, at about 10⁻⁷ of relative error per step (see [`crate::gpu`] for checked
@@ -49,37 +54,57 @@ pub fn to_double(psi: &[Complex<f32>]) -> Vec<c64> {
     psi.par_iter().map(|z| c64::new(z.re as f64, z.im as f64)).collect()
 }
 
-/// A raw pointer shared by tasks that touch disjoint entries.
-struct Shared<T>(*mut Complex<T>);
-
-impl<T> Clone for Shared<T> {
-    fn clone(&self) -> Self {
-        *self
-    }
-}
-impl<T> Copy for Shared<T> {}
-
-// SAFETY: every task writes only the entries it owns (see the callers).
-unsafe impl<T> Send for Shared<T> {}
-unsafe impl<T> Sync for Shared<T> {}
-
-impl<T> Shared<T> {
-    /// # Safety
-    ///
-    /// `start..start + len` must be inside the buffer and touched by no other live reference.
-    #[allow(clippy::mut_from_ref)]
-    unsafe fn slice(&self, start: usize, len: usize) -> &mut [Complex<T>] {
-        // SAFETY: per the caller.
-        unsafe { std::slice::from_raw_parts_mut(self.0.add(start), len) }
-    }
+/// The rows of every node of `graph`, in order: `(x, ψ[offsets[x] L .. offsets[x + 1] L])` for
+/// rows of `l` configurations. The half-edges of a node are consecutive
+/// ([`Graph::half_edges_of`]), so each node owns one block of the state.
+fn node_blocks<'a, T>(
+    graph: &'a Graph,
+    l: usize,
+    psi: &'a mut [Complex<T>],
+) -> impl Iterator<Item = (usize, &'a mut [Complex<T>])> {
+    let mut rest = psi;
+    (0..graph.nodes()).map(move |x| {
+        let (block, tail) = std::mem::take(&mut rest).split_at_mut(graph.degree(x) * l);
+        rest = tail;
+        (x, block)
+    })
 }
 
-/// Runs `f(task)` for `tasks` tasks, in parallel or on the calling thread.
-fn run_tasks(parallel: bool, tasks: usize, f: impl Fn(usize) + Sync + Send) {
-    if parallel {
-        (0..tasks).into_par_iter().for_each(f);
+/// Rows `i` and `j` (`i ≠ j`) of `l` entries of the state, borrowed together.
+fn two_rows<T>(psi: &mut [T], l: usize, i: usize, j: usize) -> (&mut [T], &mut [T]) {
+    debug_assert_ne!(i, j, "two distinct rows");
+    if i < j {
+        let (low, high) = psi.split_at_mut(j * l);
+        (&mut low[i * l..(i + 1) * l], &mut high[..l])
     } else {
-        (0..tasks).for_each(f);
+        let (low, high) = psi.split_at_mut(i * l);
+        (&mut high[..l], &mut low[j * l..(j + 1) * l])
+    }
+}
+
+/// Runs `f` on the successive pieces of `size` entries of `row`, in parallel or on the calling
+/// thread.
+fn each_piece<T: Send>(row: &mut [T], size: usize, parallel: bool, f: impl Fn(&mut [T]) + Sync + Send) {
+    if parallel {
+        row.par_chunks_mut(size).for_each(f);
+    } else {
+        row.chunks_mut(size).for_each(f);
+    }
+}
+
+/// Runs `f` on the matching pieces of `size` entries of `a` and `b`, in parallel or on the
+/// calling thread.
+fn each_pair<T: Send>(
+    a: &mut [T],
+    b: &mut [T],
+    size: usize,
+    parallel: bool,
+    f: impl Fn(&mut [T], &mut [T]) + Sync + Send,
+) {
+    if parallel {
+        a.par_chunks_mut(size).zip(b.par_chunks_mut(size)).for_each(|(a, b)| f(a, b));
+    } else {
+        a.chunks_mut(size).zip(b.chunks_mut(size)).for_each(|(a, b)| f(a, b));
     }
 }
 
@@ -135,6 +160,32 @@ fn edge_blocks<T: Real, const B: usize, const ACC: bool>(
         }
     }
     (sa.wide(), sb.wide())
+}
+
+/// The edge update when the edge spin is a low bit (`2 bit` fits in a piece): `a`, `b` hold
+/// whole blocks of `2 bit` configurations of the two rows, the first `bit` with the spin up.
+#[inline]
+fn edge_span<T: Real, const ACC: bool>(
+    bit: usize,
+    a: &mut [Complex<T>],
+    b: &mut [Complex<T>],
+    k: Exchange<T>,
+) -> (f64, f64) {
+    match bit {
+        1 => edge_blocks::<T, 1, ACC>(a, b, k),
+        2 => edge_blocks::<T, 2, ACC>(a, b, k),
+        4 => edge_blocks::<T, 4, ACC>(a, b, k),
+        _ => {
+            let (mut sa, mut sb) = (0.0, 0.0);
+            for (a, b) in a.chunks_exact_mut(2 * bit).zip(b.chunks_exact_mut(2 * bit)) {
+                let ((a0, a1), (b0, b1)) = (a.split_at_mut(bit), b.split_at_mut(bit));
+                let (x, y) = exchange_run::<T, ACC>(a0, a1, b0, b1, k);
+                sa += x;
+                sb += y;
+            }
+            (sa, sb)
+        }
+    }
 }
 
 /// Coin `R(θ) = [[cos θ, −sin θ], [sin θ, cos θ]]` on the two colors of a node.
@@ -226,8 +277,11 @@ impl SpinWalk {
     }
 
     /// One step `ψ ← U ψ`, on all the threads of the rayon pool (f64 or f32 state).
+    ///
+    /// # Panics
+    ///
+    /// If `psi.len()` is not [`Self::dimension`], as every method that takes a state.
     pub fn step<T: Real>(&self, psi: &mut [Complex<T>]) {
-        assert_eq!(psi.len(), self.dimension(), "state of the wrong dimension");
         self.coin(psi, true);
         self.edges(psi, true);
     }
@@ -242,7 +296,6 @@ impl SpinWalk {
     /// One step on the calling thread only: for many small walks run side by side (a scan of
     /// parameters), each state staying in its core's cache.
     pub fn step_serial<T: Real>(&self, psi: &mut [Complex<T>]) {
-        assert_eq!(psi.len(), self.dimension(), "state of the wrong dimension");
         self.coin(psi, false);
         self.edges(psi, false);
     }
@@ -264,49 +317,66 @@ impl SpinWalk {
         self.edges(psi, true);
     }
 
-    /// `ψ ← C ψ`: tasks are (node, range of spin configurations).
+    /// `ψ ← C ψ`: every node's coin on its own block of rows ([`node_blocks`]).
     fn coin<T: Real>(&self, psi: &mut [Complex<T>], parallel: bool) {
+        assert_eq!(psi.len(), self.dimension(), "state of the wrong dimension");
         let l = self.row_len();
-        let chunks = l.div_ceil(CHUNK);
-        let ptr = Shared(psi.as_mut_ptr());
-        run_tasks(parallel, self.graph.nodes() * chunks, |task| {
-            let (x, k) = (task / chunks, task % chunks);
-            let (s0, s1) = (k * CHUNK, ((k + 1) * CHUNK).min(l));
-            let (rows, coin) = (self.graph.half_edges_of(x), &self.coins[x]);
-            let len = s1 - s0;
-            // SAFETY: task (x, k) owns the entries s0..s1 of the rows of node x.
-            let row = |h: usize| unsafe { ptr.slice(h * l + s0, len) };
-            let c = |i: usize, j: usize| narrow::<T>(coin[(i, j)]);
-            match rows.len() {
-                1 => {
-                    let c = c(0, 0);
-                    row(rows.start).iter_mut().for_each(|v| *v = *v * c);
-                }
-                2 => {
-                    let (u, v) = (row(rows.start), row(rows.start + 1));
-                    if (0..4).all(|k| coin[(k / 2, k % 2)].im == 0.0) {
-                        // A real coin (the rotation R(θ)): half the multiplications.
-                        let (c00, c01, c10, c11) = (c(0, 0).re, c(0, 1).re, c(1, 0).re, c(1, 1).re);
+        if parallel {
+            let blocks: Vec<_> = node_blocks(&self.graph, l, psi).collect();
+            blocks.into_par_iter().for_each(|(x, block)| self.coin_node(x, block, true));
+        } else {
+            node_blocks(&self.graph, l, psi).for_each(|(x, block)| self.coin_node(x, block, false));
+        }
+    }
+
+    /// The coin of node `x` on its rows, `block` (`d_x` rows of `L` configurations), by pieces of
+    /// `CHUNK` configurations.
+    fn coin_node<T: Real>(&self, x: usize, block: &mut [Complex<T>], parallel: bool) {
+        let (l, coin) = (self.row_len(), &self.coins[x]);
+        let c = |i: usize, j: usize| narrow::<T>(coin[(i, j)]);
+        match self.graph.degree(x) {
+            0 => {}
+            1 => {
+                let c = c(0, 0);
+                each_piece(block, CHUNK, parallel, |row| row.iter_mut().for_each(|v| *v = *v * c));
+            }
+            2 => {
+                let (u, v) = block.split_at_mut(l);
+                if (0..4).all(|k| coin[(k / 2, k % 2)].im == 0.0) {
+                    // A real coin (the rotation R(θ)): half the multiplications.
+                    let (c00, c01, c10, c11) = (c(0, 0).re, c(0, 1).re, c(1, 0).re, c(1, 1).re);
+                    each_pair(u, v, CHUNK, parallel, |u, v| {
                         for (u, v) in u.iter_mut().zip(v.iter_mut()) {
                             let (a, b) = (*u, *v);
                             *u = a * c00 + b * c01;
                             *v = a * c10 + b * c11;
                         }
-                    } else {
-                        let (c00, c01, c10, c11) = (c(0, 0), c(0, 1), c(1, 0), c(1, 1));
+                    });
+                } else {
+                    let (c00, c01, c10, c11) = (c(0, 0), c(0, 1), c(1, 0), c(1, 1));
+                    each_pair(u, v, CHUNK, parallel, |u, v| {
                         for (u, v) in u.iter_mut().zip(v.iter_mut()) {
                             let (a, b) = (*u, *v);
                             *u = c00 * a + c01 * b;
                             *v = c10 * a + c11 * b;
                         }
+                    });
+                }
+            }
+            d => {
+                let matrix: Vec<Complex<T>> = (0..d * d).map(|k| c(k / d, k % d)).collect();
+                // Piece k of every row: the d amplitudes of each configuration of the piece.
+                let mut pieces: Vec<Vec<&mut [Complex<T>]>> =
+                    (0..l.div_ceil(CHUNK)).map(|_| Vec::with_capacity(d)).collect();
+                for row in block.chunks_exact_mut(l) {
+                    for (piece, part) in pieces.iter_mut().zip(row.chunks_mut(CHUNK)) {
+                        piece.push(part);
                     }
                 }
-                d => {
-                    let matrix: Vec<Complex<T>> = (0..d * d).map(|k| c(k / d, k % d)).collect();
-                    let mut views: Vec<&mut [Complex<T>]> = rows.map(row).collect();
+                let apply = |mut views: Vec<&mut [Complex<T>]>| {
                     let zero = Complex::new(T::zero(), T::zero());
                     let mut buf = vec![zero; d];
-                    for i in 0..len {
+                    for i in 0..views.first().map_or(0, |v| v.len()) {
                         for (b, v) in buf.iter_mut().zip(&views) {
                             *b = v[i];
                         }
@@ -314,9 +384,14 @@ impl SpinWalk {
                             v[i] = (0..d).fold(zero, |acc, k| acc + matrix[r * d + k] * buf[k]);
                         }
                     }
+                };
+                if parallel {
+                    pieces.into_par_iter().for_each(apply);
+                } else {
+                    pieces.into_iter().for_each(apply);
                 }
             }
-        });
+        }
     }
 
     /// `(p, α, β)` in the precision of the state.
@@ -325,94 +400,109 @@ impl SpinWalk {
         (narrow(p), narrow(alpha), narrow(beta))
     }
 
-    /// `ψ ← V(J) M ψ`: tasks are (edge, range of configurations), see [`Self::edge_task`].
+    /// `ψ ← V(J) M ψ`: every edge on its two rows ([`Self::edge_serial`]).
     fn edges<T: Real>(&self, psi: &mut [Complex<T>], parallel: bool) {
-        let l = self.row_len();
-        let chunks = l / l.min(2 * CHUNK);
-        let k = self.exchange_in::<T>();
-        let ptr = Shared(psi.as_mut_ptr());
-        run_tasks(parallel, self.graph.edges() * chunks, |task| {
-            // SAFETY: the tasks own disjoint entries.
-            unsafe { self.edge_task::<T, false>(ptr, task, k) };
-        });
+        assert_eq!(psi.len(), self.dimension(), "state of the wrong dimension");
+        let (l, k) = (self.row_len(), self.exchange_in::<T>());
+        if parallel {
+            // Every half-edge is a side of one edge: the edges own disjoint pairs of rows.
+            let mut rows: Vec<Option<&mut [Complex<T>]>> = psi.chunks_exact_mut(l).map(Some).collect();
+            let edges: Vec<_> = (0..self.graph.edges())
+                .map(|e| {
+                    let (ha, hb) = self.graph.halves(e);
+                    let mut take = |h: usize| rows[h].take().expect("each half-edge is a side of one edge");
+                    (e, take(ha), take(hb))
+                })
+                .collect();
+            edges.into_par_iter().for_each(|(e, a, b)| self.edge_parallel(e, a, b, k));
+        } else {
+            for e in 0..self.graph.edges() {
+                let (ha, hb) = self.graph.halves(e);
+                let (a, b) = two_rows(psi, l, ha, hb);
+                self.edge_serial::<T, false>(e, a, b, k, |_, _| {});
+            }
+        }
     }
 
     /// One step on the calling thread, adding the probability of every half-edge after the step
     /// to `acc` (`Σ_s |ψ(h, s)|²`, one entry per half-edge) at no extra sweep over memory: for
     /// time averages in scans of parameters.
+    ///
+    /// # Panics
+    ///
+    /// If `psi.len()` is not [`Self::dimension`] or `acc.len()` is not the number of half-edges.
     pub fn step_serial_accumulate<T: Real>(&self, psi: &mut [Complex<T>], acc: &mut [f64]) {
-        assert_eq!(psi.len(), self.dimension(), "state of the wrong dimension");
         assert_eq!(acc.len(), self.graph.half_edges(), "one accumulator per half-edge");
         self.coin(psi, false);
-        let l = self.row_len();
-        let chunks = l / l.min(2 * CHUNK);
-        let k = self.exchange_in::<T>();
-        let ptr = Shared(psi.as_mut_ptr());
-        for task in 0..self.graph.edges() * chunks {
-            // SAFETY: one task at a time.
-            let (ha, hb, pa, pb) = unsafe { self.edge_task::<T, true>(ptr, task, k) };
-            acc[ha] += pa;
-            acc[hb] += pb;
+        let (l, k) = (self.row_len(), self.exchange_in::<T>());
+        for e in 0..self.graph.edges() {
+            let (ha, hb) = self.graph.halves(e);
+            let (a, b) = two_rows(psi, l, ha, hb);
+            self.edge_serial::<T, true>(e, a, b, k, |pa, pb| {
+                acc[ha] += pa;
+                acc[hb] += pb;
+            });
         }
     }
 
-    /// Task `task` of the edge part: edge `e`, range `c` of configurations. Every task updates
-    /// `CHUNK` quadruples: a whole range of `2 CHUNK` configurations when the edge spin is a low
-    /// bit, or `CHUNK` configurations with the spin up and their partners when it is a high
-    /// bit. Returns the edge's half-edges and, with `ACC`, the probabilities of their updated
-    /// entries.
-    ///
-    /// # Safety
-    ///
-    /// `ptr` must point to a state of this walk, and no other live reference may touch the
-    /// entries of this task.
-    unsafe fn edge_task<T: Real, const ACC: bool>(
+    /// Edge `e` on its rows `a` and `b` (its half-edges, [`Graph::halves`]), on the calling
+    /// thread, by pieces of `CHUNK` quadruples: a whole range of `2 CHUNK` configurations when
+    /// the edge spin is a low bit, or `CHUNK` configurations with the spin up and their partners,
+    /// `2^e` further, when it is a high bit. With `ACC`, `sink` receives the probabilities of the
+    /// updated entries of each piece, in order.
+    fn edge_serial<T: Real, const ACC: bool>(
         &self,
-        ptr: Shared<T>,
-        task: usize,
+        e: usize,
+        a: &mut [Complex<T>],
+        b: &mut [Complex<T>],
         k: Exchange<T>,
-    ) -> (usize, usize, f64, f64) {
-        let l = self.row_len();
-        let span = l.min(2 * CHUNK);
-        let chunks = l / span;
-        let (e, c) = (task / chunks, task % chunks);
-        let (ha, hb) = self.graph.halves(e);
-        let bit = 1usize << e;
-        let (pa, pb) = if 2 * bit <= span {
-            // SAFETY: per the caller.
-            let (a, b) = unsafe { (ptr.slice(ha * l + c * span, span), ptr.slice(hb * l + c * span, span)) };
-            match bit {
-                1 => edge_blocks::<T, 1, ACC>(a, b, k),
-                2 => edge_blocks::<T, 2, ACC>(a, b, k),
-                4 => edge_blocks::<T, 4, ACC>(a, b, k),
-                _ => {
-                    let (mut sa, mut sb) = (0.0, 0.0);
-                    for (a, b) in a.chunks_exact_mut(2 * bit).zip(b.chunks_exact_mut(2 * bit)) {
-                        let ((a0, a1), (b0, b1)) = (a.split_at_mut(bit), b.split_at_mut(bit));
-                        let (x, y) = exchange_run::<T, ACC>(a0, a1, b0, b1, k);
-                        sa += x;
-                        sb += y;
-                    }
-                    (sa, sb)
-                }
+        mut sink: impl FnMut(f64, f64),
+    ) {
+        let (bit, span) = (1usize << e, self.row_len().min(2 * CHUNK));
+        if 2 * bit <= span {
+            for (a, b) in a.chunks_mut(span).zip(b.chunks_mut(span)) {
+                let (pa, pb) = edge_span::<T, ACC>(bit, a, b, k);
+                sink(pa, pb);
             }
         } else {
-            // Spin up at s..s + run, down at s + bit..: one run of a block of 2 bit.
+            // Blocks of 2 bit configurations, the spin up in the first half: one piece is a run
+            // of each half of both rows.
             let run = span / 2;
-            let first = c * run;
-            let s = ((first >> e) << (e + 1)) | (first & (bit - 1));
-            // SAFETY: per the caller.
-            let (a0, a1, b0, b1) = unsafe {
-                (
-                    ptr.slice(ha * l + s, run),
-                    ptr.slice(ha * l + s + bit, run),
-                    ptr.slice(hb * l + s, run),
-                    ptr.slice(hb * l + s + bit, run),
-                )
-            };
-            exchange_run::<T, ACC>(a0, a1, b0, b1, k)
-        };
-        (ha, hb, pa, pb)
+            for (a, b) in a.chunks_exact_mut(2 * bit).zip(b.chunks_exact_mut(2 * bit)) {
+                let ((a0, a1), (b0, b1)) = (a.split_at_mut(bit), b.split_at_mut(bit));
+                let runs = a0
+                    .chunks_mut(run)
+                    .zip(a1.chunks_mut(run))
+                    .zip(b0.chunks_mut(run))
+                    .zip(b1.chunks_mut(run));
+                for (((a0, a1), b0), b1) in runs {
+                    let (pa, pb) = exchange_run::<T, ACC>(a0, a1, b0, b1, k);
+                    sink(pa, pb);
+                }
+            }
+        }
+    }
+
+    /// [`Self::edge_serial`] on all the threads of the rayon pool, without the probabilities.
+    fn edge_parallel<T: Real>(&self, e: usize, a: &mut [Complex<T>], b: &mut [Complex<T>], k: Exchange<T>) {
+        let (bit, span) = (1usize << e, self.row_len().min(2 * CHUNK));
+        if 2 * bit <= span {
+            a.par_chunks_mut(span).zip(b.par_chunks_mut(span)).for_each(|(a, b)| {
+                edge_span::<T, false>(bit, a, b, k);
+            });
+        } else {
+            let run = span / 2;
+            a.par_chunks_exact_mut(2 * bit).zip(b.par_chunks_exact_mut(2 * bit)).for_each(|(a, b)| {
+                let ((a0, a1), (b0, b1)) = (a.split_at_mut(bit), b.split_at_mut(bit));
+                a0.par_chunks_mut(run)
+                    .zip(a1.par_chunks_mut(run))
+                    .zip(b0.par_chunks_mut(run))
+                    .zip(b1.par_chunks_mut(run))
+                    .for_each(|(((a0, a1), b0), b1)| {
+                        exchange_run::<T, false>(a0, a1, b0, b1, k);
+                    });
+            });
+        }
     }
 
     /// The one-step operator `U` as a sparse matrix (at most `2 d_max` entries per column).
@@ -624,6 +714,44 @@ mod tests {
         walk.steps(&mut a, 7);
         walk.steps_serial(&mut b, 7);
         assert!(distance(&a, &b) < 1e-15);
+    }
+
+    /// The coin pass then the edge pass make one step.
+    #[test]
+    fn passes_make_a_step() {
+        let walk = SpinWalk::ring(6, 0.5, 0.8);
+        let mut a = random_state(walk.dimension(), 3);
+        let mut b = a.clone();
+        walk.coin_pass(&mut a);
+        walk.edge_pass(&mut a);
+        walk.step(&mut b);
+        assert!(distance(&a, &b) < 1e-15);
+    }
+
+    /// A state of the wrong length is refused, never written past its end.
+    #[test]
+    #[should_panic(expected = "state of the wrong dimension")]
+    fn coin_pass_checks_the_dimension() {
+        let walk = SpinWalk::ring(4, 0.3, 0.5);
+        let mut psi = vec![c64::new(1.0, 0.0); 4];
+        walk.coin_pass(&mut psi);
+    }
+
+    #[test]
+    #[should_panic(expected = "state of the wrong dimension")]
+    fn edge_pass_checks_the_dimension() {
+        let walk = SpinWalk::ring(4, 0.3, 0.5);
+        let mut psi = vec![c64::new(1.0, 0.0); walk.dimension() + 1];
+        walk.edge_pass(&mut psi);
+    }
+
+    #[test]
+    #[should_panic(expected = "state of the wrong dimension")]
+    fn serial_step_checks_the_dimension() {
+        let walk = SpinWalk::ring(4, 0.3, 0.5);
+        let mut psi = vec![c64::new(1.0, 0.0); walk.dimension() - 1];
+        let mut acc = vec![0.0; walk.graph().half_edges()];
+        walk.step_serial_accumulate(&mut psi, &mut acc);
     }
 
     #[test]
