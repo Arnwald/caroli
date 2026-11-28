@@ -29,6 +29,7 @@ use crate::{Precision, PrecisionOptions, PrecisionReport};
 use caroli_dense::{Accum, Field, Lu, Mat, Op, c32, matmul, product};
 use caroli_lattice::{Region, Site};
 use caroli_model::{CMat, Model, SparseMatrix, c64};
+use std::sync::Arc;
 
 /// Domains with at most this many orbitals are not split further.
 const LEAF_ORBITALS: usize = 16;
@@ -342,7 +343,9 @@ impl Tree {
             let children = extend_add(&mut f, &pos, kids);
             (Some(vars), ne, f, children)
         };
-        let vars = || vars.clone().unwrap_or_else(|| plan.vars.clone());
+        // The front's variables: those assembled above when some were delayed below, else the
+        // plan's (copied only when the front hands them on).
+        let owned = |vars: Option<Vec<usize>>| vars.unwrap_or_else(|| plan.vars.clone());
         let delayed = |vars: Vec<usize>, f: Mat<T>, children: Vec<Factor>| Front {
             factor: keep.then(|| Factor {
                 elim: Vec::new(),
@@ -354,7 +357,7 @@ impl Tree {
             s: f,
         };
         if ne == 0 {
-            return Ok(delayed(vars(), f, children));
+            return Ok(delayed(owned(vars), f, children));
         }
         let eliminated = if f.nrows() < SMALL_FRONT { small_schur(&f, ne, keep) } else { schur(&f, ne) };
         match eliminated {
@@ -362,14 +365,14 @@ impl Tree {
                 vars: node.boundary.clone(),
                 s,
                 factor: keep.then(|| Factor {
-                    elim: vars()[..ne].to_vec(),
+                    elim: vars.as_deref().unwrap_or(&plan.vars)[..ne].to_vec(),
                     boundary: node.boundary.clone(),
                     x: T::into_c64(x),
                     children,
                 }),
             }),
             // Singular separator block: hand the whole front to the parent.
-            None => Ok(delayed(vars(), f, children)),
+            None => Ok(delayed(owned(vars), f, children)),
         }
     }
 }
@@ -420,17 +423,20 @@ impl Components {
 }
 
 /// One independent block of orbitals with its elimination tree and its leads.
+///
+/// The leads and their orbitals are shared ([`Arc`]) with the self-energies computed from them,
+/// which keep them to check that they serve a system with the same leads.
 #[derive(Clone, Debug)]
 struct Block {
     tree: Tree,
-    left: Lead,
-    right: Lead,
+    left: Arc<Lead>,
+    right: Arc<Lead>,
     /// The energy-independent part of the leads' mode problems.
     left_modes: ModeSolver,
     right_modes: ModeSolver,
     /// Device orbitals of the first and last slices, in the order of the lead cells.
-    left_orbitals: Vec<usize>,
-    right_orbitals: Vec<usize>,
+    left_orbitals: Arc<[usize]>,
+    right_orbitals: Arc<[usize]>,
 }
 
 /// Lead self-energies of a [`NestedTwoTerminal`] at one energy, block by block (see
@@ -448,18 +454,25 @@ impl LeadSelfEnergies {
     }
 }
 
+/// The self-energies of one block, with the block's leads and lead orbitals (shared, not copied)
+/// to check the system they are used on.
 #[derive(Clone, Debug)]
 struct BlockSelfEnergies {
-    left: Lead,
-    right: Lead,
-    left_orbitals: Vec<usize>,
-    right_orbitals: Vec<usize>,
+    left: Arc<Lead>,
+    right: Arc<Lead>,
+    left_orbitals: Arc<[usize]>,
+    right_orbitals: Arc<[usize]>,
     sigma_l: CMat,
     sigma_r: CMat,
 }
 
 fn same_lead(a: &Lead, b: &Lead) -> bool {
     a.h00 == b.h00 && a.h01 == b.h01
+}
+
+/// The same lead: the same one shared, or an equal one (another system built alike).
+fn same_shared_lead(a: &Arc<Lead>, b: &Arc<Lead>) -> bool {
+    Arc::ptr_eq(a, b) || same_lead(a, b)
 }
 
 /// A two-terminal device solved by nested dissection (see the module documentation).
@@ -474,6 +487,7 @@ pub struct NestedTwoTerminal {
 /// [`crate::NestedMultiTerminal::scattering_states`]).
 #[derive(Clone, Debug)]
 pub struct ScatteringStates {
+    /// Energy `E` of the states.
     pub energy: f64,
     /// `ψ_p = G W_p` for each lead `p`, on every device orbital (rows, in the order of the
     /// region), one column per channel of the lead: `W_p W_p† = Γ_p`, so `ψ_p ψ_p† = G Γ_p G†`
@@ -503,8 +517,12 @@ impl ScatteringStates {
 /// a cross-section, it equals `T(E) [f_L(E) − f_R(E)]`.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct BondCurrent {
+    /// Site `i`, which the current is counted from.
     pub from: Site,
+    /// Site `j`, which the current is counted into.
     pub to: Site,
+    /// `j_{i→j}(E)`, or the current of an on-site operator; negative when the flow goes from `j`
+    /// to `i`.
     pub current: f64,
 }
 
@@ -596,8 +614,8 @@ impl NestedTwoTerminal {
                 };
                 Block {
                     tree: sites.tree(region, &h, mine),
-                    left: block_left,
-                    right: block_right,
+                    left: Arc::new(block_left),
+                    right: Arc::new(block_right),
                     left_modes,
                     right_modes,
                     left_orbitals: kl.iter().map(|&k| left_orbitals[k]).collect(),
@@ -656,19 +674,21 @@ impl NestedTwoTerminal {
             .blocks
             .par_iter()
             .map(|block| {
+                // Identical leads share one set of modes.
                 let ml = block.left_modes.modes_at(z)?;
-                let mr = if same_lead(&block.left, &block.right) {
-                    ml.clone()
+                let own = if same_lead(&block.left, &block.right) {
+                    None
                 } else {
-                    block.right_modes.modes_at(z)?
+                    Some(block.right_modes.modes_at(z)?)
                 };
+                let mr = own.as_ref().unwrap_or(&ml);
                 Ok(BlockSelfEnergies {
-                    left: block.left.clone(),
-                    right: block.right.clone(),
-                    left_orbitals: block.left_orbitals.clone(),
-                    right_orbitals: block.right_orbitals.clone(),
+                    left: Arc::clone(&block.left),
+                    right: Arc::clone(&block.right),
+                    left_orbitals: Arc::clone(&block.left_orbitals),
+                    right_orbitals: Arc::clone(&block.right_orbitals),
                     sigma_l: sigma_left(&block.left.h01, &ml),
-                    sigma_r: sigma_right(&block.right.h01, &mr),
+                    sigma_r: sigma_right(&block.right.h01, mr),
                 })
             })
             .collect::<Result<Vec<_>, GreenError>>()?;
@@ -699,8 +719,8 @@ impl NestedTwoTerminal {
             .zip(&sigma.blocks)
             .map(|(block, s)| {
                 assert!(
-                    same_lead(&block.left, &s.left)
-                        && same_lead(&block.right, &s.right)
+                    same_shared_lead(&block.left, &s.left)
+                        && same_shared_lead(&block.right, &s.right)
                         && block.left_orbitals == s.left_orbitals
                         && block.right_orbitals == s.right_orbitals,
                     "self-energies of a system with other leads"
@@ -735,14 +755,14 @@ impl NestedTwoTerminal {
             let leads = [
                 Some(ScatteringLead {
                     at: (0..nl).collect(),
-                    coupling: left_out.clone(),
-                    h01: left_out,
+                    coupling: &left_out,
+                    h01: &left_out,
                     solution: left,
                 }),
                 Some(ScatteringLead {
                     at: (root.right..root.right + nr).collect(),
-                    coupling: block.right.h01.clone(),
-                    h01: block.right.h01.clone(),
+                    coupling: &block.right.h01,
+                    h01: &block.right.h01,
                     solution: right,
                 }),
             ];
@@ -813,7 +833,7 @@ impl NestedTwoTerminal {
         precision: Precision,
     ) -> Result<LeadRoot, GreenError> {
         let same = block.left_orbitals == block.right_orbitals;
-        let mut kept: Vec<usize> = block.left_orbitals.clone();
+        let mut kept: Vec<usize> = block.left_orbitals.to_vec();
         if !same {
             kept.extend_from_slice(&block.right_orbitals);
         }
@@ -1111,7 +1131,7 @@ fn symbolic(h: &SparseMatrix, nodes: &mut [Node]) {
         for &o in &nodes[k].eliminate {
             bnd.extend(h.row(o).map(|(j, _)| j));
         }
-        for &c in &nodes[k].children.clone() {
+        for &c in &nodes[k].children {
             bnd.extend(nodes[c].boundary.iter().copied());
         }
         bnd.retain(|&o| rank[o] == NEVER || rank[o] >= last_rank[k]);

@@ -26,10 +26,14 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 /// Errors of the dense kernels.
 #[derive(Debug, thiserror::Error)]
 pub enum DenseError {
+    /// [`schur()`] or [`schur_of_real`]: the QR iterations did not converge, or an entry of the
+    /// matrix is not finite.
     #[error("the Schur decomposition did not converge")]
     Schur,
+    /// [`svd`] or [`svd_of_real`]: the decomposition did not converge.
     #[error("the singular value decomposition did not converge")]
     Svd,
+    /// [`hermitian_eigen`]: the eigensolver did not converge.
     #[error("the Hermitian eigensolver did not converge")]
     Eigen,
 }
@@ -186,6 +190,8 @@ enum LuInner {
 }
 
 impl Lu {
+    /// LU factorisation of the square matrix `a` (panics otherwise). A singular matrix is
+    /// factorised all the same: its zero pivots show in [`Self::pivot_range`].
     pub fn new(a: MatRef<'_, c64>) -> Self {
         assert_eq!(a.nrows(), a.ncols(), "lu: square matrix expected");
         #[cfg(all(target_os = "macos", feature = "accelerate"))]
@@ -340,9 +346,11 @@ pub fn orthonormal_columns(a: MatRef<'_, c64>) -> Mat<c64> {
 /// Thin singular value decomposition `a = u diag(s) v†`.
 #[derive(Clone, Debug)]
 pub struct Svd {
+    /// Left singular vectors in columns (`m × k` for an `m × n` matrix, `k = min(m, n)`).
     pub u: Mat<c64>,
     /// Singular values, in decreasing order.
     pub s: Vec<f64>,
+    /// Right singular vectors in columns (`n × k`).
     pub v: Mat<c64>,
 }
 
@@ -396,8 +404,11 @@ pub fn svd_of_real(a: MatRef<'_, c64>) -> Result<Svd, DenseError> {
 /// How a factor enters a product.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Op {
+    /// The factor as it is, `a`.
     Plain,
+    /// Its transpose, `aᵀ`.
     Transpose,
+    /// Its conjugate transpose, `a†`.
     Adjoint,
 }
 

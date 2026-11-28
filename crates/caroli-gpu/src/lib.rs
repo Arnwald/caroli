@@ -47,10 +47,15 @@ pub enum Precision {
     DoubleSingle,
 }
 
+/// Error of a GPU computation.
 #[derive(thiserror::Error, Debug)]
 pub enum GpuError {
+    /// No GPU to run on, and why: no Metal device, no CUDA driver or NVRTC library, or no such
+    /// CUDA device.
     #[error("no GPU: {0}")]
     Unavailable(String),
+    /// The GPU could not do the work, and why: kernels that fail to compile or load, an allocation
+    /// or a launch that fails, sizes beyond the kernels' 32-bit indices, inputs they do not take.
     #[error("GPU: {0}")]
     Backend(String),
 }
@@ -85,6 +90,7 @@ pub enum Device {
 /// Where a checked computation runs, and the error it may take before the CPU takes over.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Options {
+    /// Where it runs: the CPU in f64, or the GPU in a precision.
     pub device: Device,
     /// Largest relative error accepted, as measured against the CPU on a sample of the work.
     pub tolerance: f64,

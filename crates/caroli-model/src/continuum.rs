@@ -21,12 +21,17 @@ use std::collections::BTreeMap;
 /// Errors of [`Continuum::parse`].
 #[derive(Debug, thiserror::Error, PartialEq)]
 pub enum ContinuumError {
+    /// A token or character the syntax does not allow there, and its position (characters from 0).
     #[error("unexpected `{0}` at position {1}")]
     Unexpected(String, usize),
+    /// A name that is neither a parameter nor part of the syntax (`k_x`, `sx`, `kron`, `sqrt`...).
     #[error("unknown name `{0}`")]
     Unknown(String),
+    /// Two matrices of different sizes (numbers of rows) in one expression.
     #[error("matrices of sizes {0} and {1} do not match")]
     Size(usize, usize),
+    /// Any other error, described by its message: a division by anything but a number, a power
+    /// that is not a non-negative integer, `k` in an expression that must be constant...
     #[error("{0}")]
     Invalid(String),
 }

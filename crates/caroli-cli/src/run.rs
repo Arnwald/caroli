@@ -13,7 +13,9 @@ use std::fmt::Write as _;
 
 /// A finished calculation: its table and a one-line summary.
 pub struct Table {
+    /// The CSV text: a header line, then the rows.
     pub csv: String,
+    /// One line naming the calculation and its size.
     pub summary: String,
 }
 

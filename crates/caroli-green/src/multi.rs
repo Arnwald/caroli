@@ -58,7 +58,10 @@ impl AttachedLead {
 /// A device Hamiltonian with attached leads.
 #[derive(Clone, Debug)]
 pub struct MultiTerminal {
+    /// Hamiltonian of the device without the leads (orbital layout of `region`, when built from
+    /// a model).
     pub h: CMat,
+    /// The attached leads: `leads[p]` is lead `p` of `G_pq` and `T_pq`.
     pub leads: Vec<AttachedLead>,
     /// Sites of the device (orbital layout of `h`), when built from a model.
     pub region: Option<Region>,
@@ -68,7 +71,11 @@ pub struct MultiTerminal {
 /// slice and the lattice step pointing away from the device.
 #[derive(Clone, Debug)]
 pub struct Interface {
+    /// Device sites of the interface slice; the lead cells are its translates by `k · outward`,
+    /// `k ≥ 1`.
     pub slice: Region,
+    /// Lattice step from one lead cell to the next, pointing away from the device (unit cells
+    /// along the primitive vectors).
     pub outward: Cell,
 }
 

@@ -58,7 +58,7 @@ impl Driven {
         for bond in model.bonds(region, periods) {
             let class = *keys.entry(key(bond.displacement)).or_insert_with(|| {
                 displacements.push(bond.displacement);
-                (displacements.len() - 1) as u16
+                u16::try_from(displacements.len() - 1).expect("more than 65 536 bond displacements")
             });
             let (r, c) = (region.offset(bond.from), region.offset(bond.to));
             for a in 0..bond.matrix.nrows() {
@@ -71,6 +71,7 @@ impl Driven {
         }
         entries.sort_unstable_by_key(|&(r, c, k, _)| (r, c, k));
         let n = region.orbitals();
+        assert!(n <= u32::MAX as usize, "dimension {n} exceeds the u32 column index");
         let mut row_ptr = vec![0usize; n + 1];
         let (mut cols, mut vals, mut class) = (Vec::new(), Vec::new(), Vec::new());
         let mut last = None;
@@ -120,6 +121,7 @@ impl Driven {
         self.n
     }
 
+    /// Whether the dimension is zero (a region without orbitals).
     pub fn is_empty(&self) -> bool {
         self.n == 0
     }

@@ -22,7 +22,9 @@ pub trait Field:
     + std::ops::SubAssign
     + std::ops::MulAssign
 {
+    /// The scalar `0`.
     const ZERO: Self;
+    /// The scalar `1`.
     const ONE: Self;
     /// The pivot test of [`Field::schur`]: a pivot below this fraction of the largest entry of
     /// the block counts as zero. About 10⁵ times the rounding error of `c64`; for `c32`, about
@@ -31,7 +33,9 @@ pub trait Field:
     /// 3× slower than `c64` (`ARCHITECTURE.md`, item 12).
     const PIVOT_TOL: f64;
 
+    /// `z` in this precision: rounded to `c32`, unchanged for `c64`.
     fn from_c64(z: c64) -> Self;
+    /// The scalar in complex f64 (exact).
     fn to_c64(self) -> c64;
     /// `|z|`, in f64.
     fn modulus(self) -> f64;

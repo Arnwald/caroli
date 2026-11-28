@@ -54,6 +54,7 @@ const SHIFTS: [f64; 5] = [0.0, 1e-9, 1e-8, 1e-7, 1e-6];
 pub struct LeadModes {
     /// Compact factors of the coupling, `H1 = u v†` (`n × r`).
     pub u: CMat,
+    /// The second factor `v` (`n × r`): its columns span the range of `H1†`, where `Σ_L` acts.
     pub v: CMat,
     /// Orthonormal basis of the right-going modes in `(α, γ)` coordinates (`2r × r`).
     pub right: CMat,
@@ -61,14 +62,19 @@ pub struct LeadModes {
     pub left: CMat,
     /// Velocities of the propagating modes: right-going (> 0) and left-going (< 0).
     pub right_velocities: Vec<f64>,
+    /// Velocities `J(φ, φ) / φ†φ` of the left-going propagating modes (< 0), in the order of
+    /// [`Self::left_modes`].
     pub left_velocities: Vec<f64>,
     /// The propagating modes `ψ_n = φ λ^n` on a cell (`φ` in columns, in the order of the
     /// velocities), normalised to unit current: `J(φ, φ) = ±1` with the current
     /// `J(a, b) = i(a_n† H1 b_{n+1} − a_{n+1}† H1† b_n)`.
     pub right_modes: CMat,
+    /// The left-going propagating modes (`φ` in columns, in the order of
+    /// [`Self::left_velocities`]), with `J(φ, φ) = −1`.
     pub left_modes: CMat,
     /// Their Bloch factors `λ` (`|λ| = 1`).
     pub right_lambdas: Vec<c64>,
+    /// Bloch factors `λ` of the left-going propagating modes (`|λ| = 1`).
     pub left_lambdas: Vec<c64>,
     /// Energy at which the modes were computed (shifted off a band edge or a surface state).
     pub energy: c64,
@@ -523,6 +529,8 @@ pub struct ModeSolver {
 }
 
 impl ModeSolver {
+    /// Prepares the lead `(h0, h1)`, `h1 = ⟨j| H |j+1⟩`: detects a Hermitian definite coupling
+    /// and, for `h1 = ±c·1`, diagonalises the cell `h0` once.
     pub fn new(h0: &CMat, h1: &CMat) -> Self {
         Self { h0: h0.clone(), h1: h1.clone(), definite: DefiniteCoupling::new(h0, h1) }
     }

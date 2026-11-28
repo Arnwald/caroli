@@ -22,50 +22,62 @@ fn from_rows(rows: [[c64; 4]; 4]) -> CMat {
     CMat::from_fn(4, 4, |i, j| rows[i][j])
 }
 
+/// `Γ0 = 1`: the identity, for the `C` and `D` terms.
 pub fn gamma0() -> CMat {
     from_rows([[L, O, O, O], [O, L, O, O], [O, O, L, O], [O, O, O, L]])
 }
 
+/// `Γ12 = s_z`: the spin `S_z` of the same-g exchange (`g_E = g_H`).
 pub fn gamma12() -> CMat {
     from_rows([[L, O, O, O], [O, L, O, O], [O, O, -L, O], [O, O, O, -L]])
 }
 
+/// `s_z τ_z`: the spin `S_z` of the opposite-g exchange (`g_E = −g_H`).
 pub fn gamma12p() -> CMat {
     from_rows([[L, O, O, O], [O, -L, O, O], [O, O, -L, O], [O, O, O, L]])
 }
 
+/// `Γ13 = −s_y`: the inter-block spin-orbit coupling `λ` on the bonds along x.
 pub fn gamma13() -> CMat {
     from_rows([[O, O, I, O], [O, O, O, I], [-I, O, O, O], [O, -I, O, O]])
 }
 
+/// `Γ14 = s_x τ_z`: the inter-block spin-orbit coupling `λ` on the bonds along y.
 pub fn gamma14() -> CMat {
     from_rows([[O, O, L, O], [O, O, O, -L], [L, O, O, O], [O, -L, O, O]])
 }
 
+/// `Γ23 = s_x`: the spin `S_x` of the same-g exchange (`g_E = g_H`).
 pub fn gamma23() -> CMat {
     from_rows([[O, O, L, O], [O, O, O, L], [L, O, O, O], [O, L, O, O]])
 }
 
+/// `s_x τ_z`: the spin `S_x` of the opposite-g exchange (`g_E = −g_H`); the same matrix as [`gamma14`].
 pub fn gamma23p() -> CMat {
     from_rows([[O, O, L, O], [O, O, O, -L], [L, O, O, O], [O, -L, O, O]])
 }
 
+/// `Γ31 = s_y`: the spin `S_y` of the same-g exchange (`g_E = g_H`).
 pub fn gamma31() -> CMat {
     from_rows([[O, O, -I, O], [O, O, O, -I], [I, O, O, O], [O, I, O, O]])
 }
 
+/// `s_y τ_z`: the spin `S_y` of the opposite-g exchange (`g_E = −g_H`).
 pub fn gamma31p() -> CMat {
     from_rows([[O, O, -I, O], [O, O, O, I], [I, O, O, O], [O, -I, O, O]])
 }
 
+/// `Γ33 = s_z τ_x`: the `A sin k_x` term.
 pub fn gamma33() -> CMat {
     from_rows([[O, L, O, O], [L, O, O, O], [O, O, O, -L], [O, O, -L, O]])
 }
 
+/// `Γ44 = τ_y`: the `A sin k_y` term.
 pub fn gamma44() -> CMat {
     from_rows([[O, -I, O, O], [I, O, O, O], [O, O, O, -I], [O, O, I, O]])
 }
 
+/// `Γ55 = τ_z`: the mass term, `M` and `B`.
 pub fn gamma55() -> CMat {
     from_rows([[L, O, O, O], [O, -L, O, O], [O, O, L, O], [O, O, O, -L]])
 }

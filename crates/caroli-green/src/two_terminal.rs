@@ -13,7 +13,10 @@ use caroli_model::{CMat, Model, c64};
 /// the next cell along the transport axis (towards +∞).
 #[derive(Clone, Debug)]
 pub struct Lead {
+    /// Cell Hamiltonian `⟨n| H |n⟩`.
     pub h00: CMat,
+    /// Coupling `⟨n| H |n+1⟩` to the next cell towards +∞, for the left lead too (towards the
+    /// device).
     pub h01: CMat,
 }
 
@@ -50,9 +53,16 @@ pub enum SelfEnergyMethod {
     Modes,
     /// Mode matching at `E + iη` for the leads only, the device staying at real energy (the
     /// thesis codes: generalised Schur decomposition at `E + iη`).
-    ModesBroadened { eta: f64 },
+    ModesBroadened {
+        /// Imaginary part `η > 0` of the leads' energy (units of the Hamiltonian).
+        eta: f64,
+    },
     /// Decimation at energy `E + iη`.
-    Decimation { eta: f64 },
+    Decimation {
+        /// Imaginary part `η > 0` of the energy, in the leads and in the device (units of the
+        /// Hamiltonian).
+        eta: f64,
+    },
 }
 
 /// A device of `N` slices between a left lead (towards −∞) and a right lead (towards +∞).
@@ -62,9 +72,13 @@ pub enum SelfEnergyMethod {
 /// leads and device share the cross-section at the interfaces.
 #[derive(Clone, Debug)]
 pub struct TwoTerminal {
+    /// Hamiltonian `⟨n| H |n⟩` of each slice, `n = 0..N`.
     pub slices: Vec<CMat>,
+    /// Couplings `⟨n| H |n+1⟩` between consecutive slices (`N − 1` of them).
     pub couplings: Vec<CMat>,
+    /// Lead towards −∞, coupled to slice 0 through `left.h01`.
     pub left: Lead,
+    /// Lead towards +∞, coupled to slice `N−1` through `right.h01`.
     pub right: Lead,
     /// Sites of each slice (orbital layout of `slices[n]`), when built from a model; empty for
     /// systems assembled by hand.
@@ -114,11 +128,13 @@ impl TwoTerminal {
     /// Transmissions at many energies, in parallel, by independent blocks.
     pub fn transmissions(&self, energies: &[f64], method: SelfEnergyMethod) -> Vec<Result<f64, GreenError>> {
         use rayon::prelude::*;
+        use std::borrow::Cow;
         let blocks = self.blocks();
-        let parts: Vec<Self> = if blocks.len() > 1 {
-            blocks.iter().map(|b| self.restricted(b)).collect()
+        // A single block (the usual case) is the system itself, not a copy of all its slices.
+        let parts: Vec<Cow<'_, Self>> = if blocks.len() > 1 {
+            blocks.iter().map(|b| Cow::Owned(self.restricted(b))).collect()
         } else {
-            vec![self.clone()]
+            vec![Cow::Borrowed(self)]
         };
         energies.par_iter().map(|&e| parts.iter().map(|p| p.transmission_with(e, method)).sum()).collect()
     }
@@ -163,12 +179,10 @@ impl TwoTerminal {
                 };
                 // Identical leads (the usual case) share one set of modes.
                 let ml = self.left.modes_at(z)?;
-                let mr = if self.left.h00 == self.right.h00 && self.left.h01 == self.right.h01 {
-                    ml.clone()
-                } else {
-                    self.right.modes_at(z)?
-                };
-                Ok((sigma_left(&self.left.h01, &ml), sigma_right(&self.right.h01, &mr)))
+                let same = self.left.h00 == self.right.h00 && self.left.h01 == self.right.h01;
+                let own = if same { None } else { Some(self.right.modes_at(z)?) };
+                let mr = own.as_ref().unwrap_or(&ml);
+                Ok((sigma_left(&self.left.h01, &ml), sigma_right(&self.right.h01, mr)))
             }
             SelfEnergyMethod::Decimation { eta } => {
                 let z = c64::new(energy, eta);
@@ -297,10 +311,15 @@ fn device_eta(method: SelfEnergyMethod) -> f64 {
 /// `G_{n,N−1} = left[n] V_n G_{n+1,N−1}`.
 #[derive(Clone, Debug)]
 pub struct Sweeps {
+    /// Energy of the device: `E`, or `E + iη` with [`SelfEnergyMethod::Decimation`].
     pub z: c64,
+    /// Self-energy `Σ_L` of the left lead on slice 0.
     pub sigma_l: CMat,
+    /// Self-energy `Σ_R` of the right lead on slice `N−1`.
     pub sigma_r: CMat,
+    /// `left[n]`: block `(n, n)` of the Green's function of slices `0..=n` with the left lead only.
     pub left: Vec<CMat>,
+    /// `right[n]`: block `(n, n)` of the Green's function of slices `n..N` with the right lead only.
     pub right: Vec<CMat>,
 }
 
@@ -350,8 +369,11 @@ impl Sweeps {
 /// retarded Green's function between them.
 #[derive(Clone, Debug)]
 pub struct EndToEnd {
+    /// Self-energy `Σ_L` of the left lead on the first slice.
     pub sigma_l: CMat,
+    /// Self-energy `Σ_R` of the right lead on the last slice.
     pub sigma_r: CMat,
+    /// Block `G_1N` of the retarded Green's function: rows on the first slice, columns on the last.
     pub g1n: CMat,
 }
 

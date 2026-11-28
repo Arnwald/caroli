@@ -15,6 +15,7 @@ pub type Cell = [i64; 3];
 /// One site of the basis of a lattice.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Sublattice {
+    /// Label of the sublattice, such as `A` or `B`.
     pub name: String,
     /// Position inside the unit cell (Cartesian).
     pub offset: Vec3,
@@ -66,10 +67,12 @@ impl Lattice {
         self.vectors.len()
     }
 
+    /// Primitive vectors (Cartesian), 1 to 3 of them.
     pub fn vectors(&self) -> &[Vec3] {
         &self.vectors
     }
 
+    /// Sublattices of the basis, indexed by [`Site::sub`].
     pub fn sublattices(&self) -> &[Sublattice] {
         &self.sublattices
     }
@@ -89,7 +92,9 @@ impl Lattice {
 /// A site: a unit cell and a sublattice index.
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct Site {
+    /// Unit cell, in integer coordinates along the primitive vectors.
     pub cell: Cell,
+    /// Index of the sublattice in [`Lattice::sublattices`].
     pub sub: usize,
 }
 
@@ -146,18 +151,22 @@ impl Region {
         Self::from_sites(lattice, sites)
     }
 
+    /// The lattice of the sites.
     pub fn lattice(&self) -> &Lattice {
         &self.lattice
     }
 
+    /// Sites of the region, in the order of their orbitals.
     pub fn sites(&self) -> &[Site] {
         &self.sites
     }
 
+    /// Number of sites.
     pub fn len(&self) -> usize {
         self.sites.len()
     }
 
+    /// Whether the region has no site.
     pub fn is_empty(&self) -> bool {
         self.sites.is_empty()
     }

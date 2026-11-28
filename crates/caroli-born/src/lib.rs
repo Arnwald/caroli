@@ -55,8 +55,11 @@ pub fn k_grid(m: usize, n: usize) -> Vec<[f64; 2]> {
 /// SCBA problem: `H(k)` on a k grid, mean field `⟨V⟩` and second-order vertices.
 #[derive(Clone, Debug)]
 pub struct Scba {
+    /// `H(k)` at each point of the k grid (orbitals of a unit cell): `⟨G⟩` averages over them.
     pub hk: Vec<CMat>,
+    /// Mean field `Σ_MF = ⟨V⟩`.
     pub mean_field: CMat,
+    /// Vertices `(w_t, V_t)` of the second cumulant: `Σ₂ = Σ_t w_t V_t ⟨G⟩ V_t`.
     pub vertices: Vec<(f64, CMat)>,
 }
 
@@ -65,6 +68,7 @@ pub struct Scba {
 pub struct Solution {
     /// Second-order self-energy `Σ₂` (the mean field is not included).
     pub sigma: CMat,
+    /// Evaluations of the SCBA map, one k sum each.
     pub iterations: usize,
     /// Largest element of the last change of `Σ₂`.
     pub residual: f64,
@@ -185,7 +189,7 @@ impl Scba {
                 }
             }
             if next.iter().any(|v| !v.is_finite()) {
-                next = g.clone();
+                next.clone_from(&g);
                 dfs.clear();
                 dgs.clear();
             }
@@ -303,7 +307,9 @@ fn gauss_jordan_inverse(n: usize, a: &mut [c64], inv: &mut [c64]) {
 /// cumulant (see the crate documentation).
 #[derive(Clone, Debug)]
 pub struct Disorder {
+    /// Mean field `⟨V⟩` on the orbitals of a unit cell.
     pub mean_field: CMat,
+    /// Vertices `(w_t, V_t)`: the second cumulant is `⟨V⊗V⟩ − ⟨V⟩⊗⟨V⟩ = Σ_t w_t V_t ⊗ V_t`.
     pub vertices: Vec<(f64, CMat)>,
 }
 

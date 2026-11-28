@@ -10,10 +10,15 @@ use caroli_lattice::Lattice;
 /// (`A/a` = 72.9 meV with A = 364.5 meV·nm, a = 5 nm): inverted regime, `mass < 0`.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct BhzParams {
+    /// Linear term `A` (`A sin k_x`, `A sin k_y`); 1 with the defaults, the energy unit.
     pub a: f64,
+    /// Mass curvature `B`: the mass is `M − B k²` near `k = 0`.
     pub b: f64,
+    /// Energy offset `C`.
     pub c: f64,
+    /// Curvature `D` common to both orbitals: `C − D k²` near `k = 0`.
     pub d: f64,
+    /// Mass `M` at `k = 0`; the bands are inverted for `M/B > 0`, as with the defaults.
     pub mass: f64,
     /// Inter-spin-block spin-orbit coupling.
     pub lambda: f64,
@@ -82,7 +87,9 @@ pub fn bhz_exchange(coupling: GFactors, j: f64, n: [f64; 3]) -> CMat {
 /// One spin block of the BHZ model.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Spin {
+    /// Spin up: the orbitals `(E1↑, H1↑)`, the upper-left block.
     Up,
+    /// Spin down: the orbitals `(E1↓, H1↓)`, the lower-right block.
     Down,
 }
 

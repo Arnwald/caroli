@@ -11,6 +11,13 @@ use crate::Chebyshev;
 use caroli_gpu::{Device, Options, Report};
 use caroli_model::{SparseMatrix, c64};
 
+/// The larger of `a` and `b`, or NaN if either is: a NaN must fail the checks, and `f64::max`
+/// would hide it (it returns the other number).
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+fn max_or_nan(a: f64, b: f64) -> f64 {
+    if a.is_nan() || b.is_nan() { f64::NAN } else { a.max(b) }
+}
+
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 fn norms(psi: &[c64], vectors: usize) -> Vec<f64> {
     let mut n = vec![0.0; vectors];
@@ -92,7 +99,7 @@ pub fn propagate(
                     .iter()
                     .zip(&before)
                     .map(|(a, b)| (a - b).abs() / b)
-                    .fold(0.0, f64::max);
+                    .fold(0.0, max_or_nan);
                 if drift.is_nan() || drift > options.tolerance {
                     psi.copy_from_slice(&start);
                     cpu(psi, steps);

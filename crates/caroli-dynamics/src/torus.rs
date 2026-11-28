@@ -61,7 +61,9 @@ pub struct Torus {
 /// The parameters of [`Torus::evolve`].
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Evolution {
+    /// Time step, in units of `ħ` over the energy unit of the model.
     pub dt: f64,
+    /// Number of steps: the run ends at `t = steps · dt`.
     pub steps: usize,
     /// Observables every `every` steps (and at the start).
     pub every: usize,
@@ -74,6 +76,7 @@ pub struct Evolution {
 /// The observables recorded by [`Torus::evolve`], averaged over the start vectors.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Record {
+    /// Time of each record, `t = k · every · dt` (`k = 0, 1, …`).
     pub times: Vec<f64>,
     /// `⟨ψ|ψ⟩`.
     pub norm: Vec<f64>,
@@ -220,6 +223,7 @@ impl Torus {
         self.sector.as_ref().is_none_or(|s| g.iter().all(|c| s.contains(c)))
     }
 
+    /// Side `n` of the torus, in unit cells (`n × n` of them).
     pub fn size(&self) -> usize {
         self.n
     }
@@ -442,7 +446,7 @@ impl Torus {
                     .map(|_| c64::from_polar(1.0, 2.0 * std::f64::consts::PI * rng.uniform()))
                     .collect();
                 let mut out: Vec<c64> = r.iter().map(|x| x * coefficient(0)).collect();
-                let (mut prev, mut cur) = (r.clone(), vec![c64::new(0.0, 0.0); len]);
+                let (mut prev, mut cur) = (r, vec![c64::new(0.0, 0.0); len]);
                 apply(&prev, &mut cur);
                 out.iter_mut().zip(&cur).for_each(|(o, c)| *o += c * coefficient(1));
                 let mut next = vec![c64::new(0.0, 0.0); len];

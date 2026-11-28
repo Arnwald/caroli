@@ -195,7 +195,9 @@ pub fn apply_k(psi_k: &mut [c64], comps: usize, blocks: &[CMat]) {
 /// Split-operator propagator on an `n × n` torus with `comps` orbitals per site.
 #[derive(Clone, Debug)]
 pub struct SplitOperator {
+    /// Side of the torus (`n × n` sites).
     pub n: usize,
+    /// Orbitals per site; the wave function is stored orbital by orbital, `ψ[site + n²·c]`.
     pub comps: usize,
     /// `exp(−i V dt/2)` on the sites carrying a potential (identity elsewhere).
     pub half_potential: Vec<(usize, CMat)>,

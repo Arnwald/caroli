@@ -35,11 +35,14 @@ impl Default for ScanOptions {
 pub struct ScanReport {
     /// Walks run on the CPU and on the GPU.
     pub cpu_walks: usize,
+    /// Walks run on the GPU (f32), counted even when a fallback recomputed them.
     pub gpu_walks: usize,
     /// The GPU, or why it was not used.
     pub gpu: String,
     /// Reduced-precision walks recomputed in f64, and the largest relative deviation found.
     pub checked: usize,
+    /// Largest deviation `max_h |a_h − b_h| / Σ_h b_h` between the half-edge sums `a` of a checked
+    /// walk and `b` of its f64 recomputation.
     pub deviation: f64,
     /// Why the f64 CPU recomputed the reduced-precision walks.
     pub fallback: Option<String>,
@@ -72,10 +75,16 @@ fn on_cpu(walk: &SpinWalk, psi: Vec<c64>, steps: usize, single: bool) -> Vec<f64
     acc
 }
 
-/// `max_h |a_h − b_h| / Σ b`.
+/// `max_h |a_h − b_h| / Σ b`, NaN if any entry is.
 fn deviation(a: &[f64], b: &[f64]) -> f64 {
     let total: f64 = b.iter().sum();
-    a.iter().zip(b).map(|(x, y)| (x - y).abs()).fold(0.0, f64::max) / total
+    a.iter().zip(b).map(|(x, y)| (x - y).abs()).fold(0.0, max_or_nan) / total
+}
+
+/// The larger of `a` and `b`, or NaN if either is: a NaN must fail the checks, and `f64::max`
+/// would hide it (it returns the other number).
+fn max_or_nan(a: f64, b: f64) -> f64 {
+    if a.is_nan() || b.is_nan() { f64::NAN } else { a.max(b) }
 }
 
 /// For each walk, the probability of every half-edge summed over `steps` steps from
@@ -137,9 +146,9 @@ pub fn scan(
         let worst = picked
             .par_iter()
             .map(|&i| deviation(&out[i].0, &on_cpu(&walks[i], initial(i), steps, false)))
-            .reduce(|| 0.0, f64::max);
+            .reduce(|| 0.0, max_or_nan);
         report.checked += picked.len();
-        report.deviation = report.deviation.max(worst);
+        report.deviation = max_or_nan(report.deviation, worst);
         if worst.is_nan() || worst > options.tolerance {
             let name = if kind == Kind::Gpu { "GPU" } else { "CPU f32" };
             report.fallback = Some(format!(
@@ -230,6 +239,14 @@ fn gpu_worker(
 mod tests {
     use super::*;
     use crate::walk::PLUS;
+
+    /// A NaN in a reduced-precision result fails the check: `f64::max` alone would skip it.
+    #[test]
+    fn nan_deviations_fail() {
+        assert!(deviation(&[f64::NAN, 0.5], &[0.5, 0.5]).is_nan());
+        assert!(max_or_nan(0.0, f64::NAN).is_nan() && max_or_nan(f64::NAN, 1.0).is_nan());
+        assert!((deviation(&[0.4, 0.5], &[0.5, 0.5]) - 0.1).abs() < 1e-15);
+    }
 
     #[test]
     fn scans_agree() {

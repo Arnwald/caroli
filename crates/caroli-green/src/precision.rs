@@ -34,6 +34,7 @@ pub enum Precision {
 /// How a batch of points runs in reduced precision (see [`checked`]).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct PrecisionOptions {
+    /// Precision the points run in; with [`Precision::Double`], nothing is checked.
     pub precision: Precision,
     /// Largest difference accepted between a point in `precision` and its double-precision value.
     pub tolerance: f64,
@@ -68,7 +69,10 @@ pub struct PrecisionReport {
     /// Points recomputed in double precision to check the batch, and the median and largest
     /// difference found among them.
     pub checked: usize,
+    /// Median of these differences (by the `distance` of [`checked`]); 0 when none was checked.
     pub median: f64,
+    /// Largest of these differences; NaN when a point failed in double precision only, which
+    /// fails the check.
     pub max: f64,
     /// Points that failed in reduced precision (a singular front) and were computed in double
     /// precision instead.

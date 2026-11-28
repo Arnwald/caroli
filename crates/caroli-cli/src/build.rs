@@ -47,6 +47,7 @@ impl Params {
         self.0.iter().map(|(k, v)| (k.as_str(), *v)).collect()
     }
 
+    /// The value of a number, or of an expression of the parameters.
     pub fn num(&self, n: &Num) -> Result<f64, Error> {
         match n {
             Num::Value(x) => Ok(*x),
@@ -54,10 +55,12 @@ impl Params {
         }
     }
 
+    /// The value of `n`, or `default` when it is not given.
     pub fn opt(&self, n: &Option<Num>, default: f64) -> Result<f64, Error> {
         n.as_ref().map_or(Ok(default), |n| self.num(n))
     }
 
+    /// The matrix of the expression `e` (1 × 1 for a number; see [`continuum::evaluate`]).
     pub fn matrix(&self, e: &str) -> Result<CMat, Error> {
         continuum::evaluate(e, &self.list()).map_err(|err| format!("`{e}`: {err}").into())
     }
@@ -309,6 +312,8 @@ fn disorder_map(
     Ok(map)
 }
 
+/// The distribution of the moments of a magnetic disorder (`moments`, `mz`, `theta0`; default
+/// isotropic).
 pub fn moments(d: &DisorderInput, p: &Params) -> Result<Moments, Error> {
     Ok(match d.moments.as_deref().unwrap_or("isotropic") {
         "isotropic" => Moments::Isotropic,
@@ -364,10 +369,13 @@ pub fn periods(system: &SystemInput) -> Vec<[i64; 3]> {
 
 /// Leads: two along one axis (the fast two-terminal solver), or any faces.
 pub enum Leads {
+    /// The faces `-a` then `+a` of lattice direction `a`.
     Axis(usize),
+    /// Any other faces, in the order of `leads`: the outermost slice of each and its outward step.
     Faces(Vec<Interface>),
 }
 
+/// The leads of `system` on the faces of `region` (default `-x`, `+x`).
 pub fn leads(system: &SystemInput, region: &Region) -> Result<Leads, Error> {
     let names = system.leads.clone().unwrap_or_else(|| vec!["-x".into(), "+x".into()]);
     let dim = region.lattice().dim();

@@ -295,7 +295,7 @@ impl MetalOperator<'_> {
     }
 
     /// KPM moments `μ_n = kernel_n · mean_r ⟨r| T_n(H̃) |r⟩`, `n = 0..kernel.len()`, all start
-    /// vectors at once, with the doubling relations (as [`caroli_kpm::block_moments`]).
+    /// vectors at once, with the doubling relations (as `caroli_kpm::block_moments`).
     pub fn kpm_moments(&self, starts: &[Vec<c64>], kernel: &[f64]) -> Result<Vec<c64>, GpuError> {
         let (n, vectors) = (self.n, starts.len());
         assert!(vectors > 0, "no start vectors");
@@ -356,7 +356,7 @@ impl MetalOperator<'_> {
     }
 
     /// `steps` propagation steps `ψ ← Σ_n c_n T_n(H̃) ψ` (coefficients from
-    /// [`caroli_dynamics::Chebyshev`]) for a block of `vectors` wave functions stored
+    /// `caroli_dynamics::Chebyshev`) for a block of `vectors` wave functions stored
     /// interleaved (`ψ[row·vectors + v]`, as `SparseMatrix::apply_block`).
     pub fn propagate(
         &self,

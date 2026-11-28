@@ -21,6 +21,7 @@ use std::rc::Rc;
 /// Scattering matrix at one energy in the basis of the propagating lead modes.
 #[derive(Clone, Debug)]
 pub struct SMatrix {
+    /// Energy `E` of the scattering matrix.
     pub energy: f64,
     /// `blocks[p][q]`: amplitudes into the outgoing modes of lead `p` (rows) from the incoming
     /// modes of lead `q` (columns), all modes normalised to unit current.
@@ -28,6 +29,8 @@ pub struct SMatrix {
     /// Bloch factors `λ` of the incoming and outgoing modes of each lead, along the lead away
     /// from the device (`ψ_n = φ λ^n`, `n` the cell).
     pub incoming: Vec<Vec<c64>>,
+    /// Bloch factors `λ` of the outgoing modes of each lead: `outgoing[p]` follows the rows of
+    /// `blocks[p][q]`, as `incoming[q]` its columns.
     pub outgoing: Vec<Vec<c64>>,
 }
 
@@ -118,11 +121,12 @@ impl LeadSolution {
 }
 
 /// A lead of a block for [`scattering_blocks`]: where its device orbitals sit in the root, its
-/// coupling `V` and outward hopping `H1`, and its solution.
-pub(crate) struct ScatteringLead {
+/// coupling `V` and outward hopping `H1` (borrowed from the system: they are often the same
+/// matrix), and its solution.
+pub(crate) struct ScatteringLead<'a> {
     pub(crate) at: Vec<usize>,
-    pub(crate) coupling: CMat,
-    pub(crate) h01: CMat,
+    pub(crate) coupling: &'a CMat,
+    pub(crate) h01: &'a CMat,
     pub(crate) solution: Rc<LeadSolution>,
 }
 
@@ -135,7 +139,7 @@ pub(crate) struct BlockScattering {
 
 /// `S_pq` for every pair of leads of a block, from the Green's function `green` of the root
 /// (the device orbitals the leads couple to) with the self-energies of these leads included.
-pub(crate) fn scattering_blocks(green: &CMat, leads: &[Option<ScatteringLead>]) -> BlockScattering {
+pub(crate) fn scattering_blocks(green: &CMat, leads: &[Option<ScatteringLead<'_>>]) -> BlockScattering {
     let n = leads.len();
     let i = c64::new(0.0, 1.0);
     let lambdas = |f: fn(&LeadModes) -> &Vec<c64>| -> Vec<Vec<c64>> {
@@ -152,15 +156,15 @@ pub(crate) fn scattering_blocks(green: &CMat, leads: &[Option<ScatteringLead>]) 
         let modes_q = &lq.solution.modes;
         let (phi_in, lam_in) = (&modes_q.left_modes, &modes_q.left_lambdas);
         // g H1† Φ_in, and the source s = Φ_in λ − g H1† Φ_in on the first cell.
-        let back = mul(&lq.solution.g, &adj_mul(&lq.h01, phi_in));
+        let back = mul(&lq.solution.g, &adj_mul(lq.h01, phi_in));
         let source =
             CMat::from_fn(phi_in.nrows(), phi_in.ncols(), |a, c| phi_in[(a, c)] * lam_in[c] - back[(a, c)]);
-        let device_source = mul(&lq.coupling, &source);
+        let device_source = mul(lq.coupling, &source);
         for p in 0..n {
             let Some(lp) = &leads[p] else { continue };
             let gpq = CMat::from_fn(lp.at.len(), lq.at.len(), |a, b| green[(lp.at[a], lq.at[b])]);
             let psi_device = mul(&gpq, &device_source);
-            let mut psi1 = mul(&lp.solution.g, &adj_mul(&lp.coupling, &psi_device));
+            let mut psi1 = mul(&lp.solution.g, &adj_mul(lp.coupling, &psi_device));
             if p == q {
                 psi1 -= &back;
             }
@@ -168,7 +172,7 @@ pub(crate) fn scattering_blocks(green: &CMat, leads: &[Option<ScatteringLead>]) 
             let modes_p = &lp.solution.modes;
             let (phi_out, lam_out) = (&modes_p.right_modes, &modes_p.right_lambdas);
             let a = adj_mul(phi_out, &mul(&lp.solution.rest, &psi1));
-            let b = adj_mul(phi_out, &adj_mul(&lp.h01, &psi1));
+            let b = adj_mul(phi_out, &adj_mul(lp.h01, &psi1));
             blocks[p][q] = CMat::from_fn(phi_out.ncols(), psi1.ncols(), |m, c| {
                 let conj = lam_out[m].conj();
                 i * conj * (a[(m, c)] - conj * b[(m, c)])

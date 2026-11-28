@@ -25,6 +25,7 @@ pub enum Device {
 /// How a walk runs.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Options {
+    /// Where the walk runs: the CPU in f64, or the GPU in a precision.
     pub device: Device,
     /// Largest error `‖ψ − ψ_exact‖` (of a normalized state) accepted at the end.
     pub tolerance: f64,
@@ -62,7 +63,11 @@ pub struct Report {
     pub norm_drift: f64,
     /// Step from which the CPU took over, and why.
     pub fallback: Option<(usize, String)>,
+    /// Steps run on the GPU after an accepted calibration; a segment refused at its checkpoint
+    /// counts too, and the CPU redoes it.
     pub gpu_steps: usize,
+    /// Steps run on the CPU in f64: the calibrations (also run on the GPU) and every step after a
+    /// fallback.
     pub cpu_steps: usize,
 }
 

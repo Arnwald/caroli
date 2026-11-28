@@ -11,10 +11,13 @@ const PARALLEL_ROWS: usize = 1 << 14;
 /// Square complex matrix in CSR form; column indices are `u32` (as on the GPU).
 #[derive(Clone, Debug, PartialEq)]
 pub struct SparseMatrix {
+    /// Number of rows and columns.
     pub n: usize,
     /// Entries of row `r` are `row_ptr[r]..row_ptr[r + 1]`.
     pub row_ptr: Vec<usize>,
+    /// Column of each stored entry, sorted within each row.
     pub cols: Vec<u32>,
+    /// Value of each stored entry, aligned with `cols`.
     pub vals: Vec<c64>,
 }
 
@@ -31,7 +34,7 @@ impl SparseMatrix {
             if last == Some((r, c)) {
                 *vals.last_mut().unwrap() += v;
             } else {
-                cols.push(c as u32);
+                cols.push(c as u32); // c < n ≤ u32::MAX (asserted above)
                 vals.push(v);
                 row_ptr[r + 1] += 1;
                 last = Some((r, c));
@@ -43,6 +46,7 @@ impl SparseMatrix {
         Self { n, row_ptr, cols, vals }
     }
 
+    /// Number of stored entries.
     pub fn nnz(&self) -> usize {
         self.vals.len()
     }
@@ -89,6 +93,7 @@ impl SparseMatrix {
         }
     }
 
+    /// The same matrix in dense form.
     pub fn to_dense(&self) -> CMat {
         let mut m = CMat::zeros(self.n, self.n);
         for r in 0..self.n {

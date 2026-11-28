@@ -33,9 +33,15 @@ pub enum Moments {
     Isotropic,
     /// Inside a cone of half-angle `theta0` (radians) around z: `n_z` uniform in [cos θ0, 1]
     /// (thesis `spin ≠ 0`, `theta_0`).
-    Cone { theta0: f64 },
+    Cone {
+        /// Half-angle of the cone (radians): 0 puts every moment along +z, π is isotropic.
+        theta0: f64,
+    },
     /// Mean polarisation `mz` along z: `n_z` uniform in [2 mz − 1, 1] (thesis 2015 codes, `Mz`).
-    Polarized { mz: f64 },
+    Polarized {
+        /// Mean `⟨n_z⟩`, in [0, 1]: 1 puts every moment along +z, 0 is isotropic.
+        mz: f64,
+    },
 }
 
 impl Moments {
@@ -67,7 +73,9 @@ impl Moments {
 /// Classical magnetic impurities: distinct sites and their unit moments.
 #[derive(Clone, Debug, PartialEq)]
 pub struct MagneticImpurities {
+    /// Sites of the impurities, distinct.
     pub sites: Vec<Site>,
+    /// Unit moment `n = (n_x, n_y, n_z)` of each impurity, in the order of `sites`.
     pub moments: Vec<[f64; 3]>,
 }
 
@@ -100,10 +108,12 @@ impl MagneticImpurities {
     }
 }
 
-/// Anderson disorder: uniform on-site energies in `[−w/2, w/2]` times the identity.
+/// Anderson disorder: uniform on-site energies in `[−w/2, w/2)` times the identity.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Anderson {
+    /// Disordered sites.
     pub sites: Vec<Site>,
+    /// On-site energy of each site, in the order of `sites` (times the identity in [`Self::onsite`]).
     pub energies: Vec<f64>,
 }
 
@@ -138,6 +148,7 @@ pub struct OnSiteMap {
 }
 
 impl OnSiteMap {
+    /// Adds `m` to the matrix of `site`, or stores it if the site has none yet.
     pub fn add(&mut self, site: Site, m: CMat) {
         match self.map.get_mut(&site) {
             Some(v) => *v += m,
@@ -147,14 +158,17 @@ impl OnSiteMap {
         }
     }
 
+    /// The matrix of `site`, if it has one.
     pub fn get(&self, site: &Site) -> Option<&CMat> {
         self.map.get(site)
     }
 
+    /// Number of sites with a matrix.
     pub fn len(&self) -> usize {
         self.map.len()
     }
 
+    /// Whether no site has a matrix.
     pub fn is_empty(&self) -> bool {
         self.map.is_empty()
     }

@@ -29,9 +29,11 @@ approx = "0.5"
 rayon = "1.12"
 
 # Lints of every crate (`[lints] workspace = true` in each manifest). Unsafe code is refused
-# except where a module says why it needs it: the calls into Accelerate, Metal and CUDA.
+# except where a module says why it needs it: the calls into Accelerate, Metal and CUDA. Every
+# public item has a doc comment: they make the API reference.
 [workspace.lints.rust]
 unsafe_code = "deny"
+missing_docs = "warn"
 
 [workspace.lints.clippy]
 undocumented_unsafe_blocks = "warn"

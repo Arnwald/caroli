@@ -108,7 +108,7 @@ impl CudaOperator<'_> {
     }
 
     /// KPM moments `μ_n = kernel_n · mean_r ⟨r| T_n(H̃) |r⟩` for a block of start vectors, with
-    /// the doubling relations (as [`caroli_kpm::block_moments`]).
+    /// the doubling relations (as `caroli_kpm::block_moments`).
     pub fn kpm_moments(&self, starts: &[Vec<c64>], kernel: &[f64]) -> Result<Vec<c64>, GpuError> {
         let (n, vectors) = (self.n, starts.len());
         assert!(vectors > 0, "no start vectors");

@@ -51,12 +51,17 @@ pub fn bhz_spin_block(
 /// Disorder parameters of `conductance-2t` (`ti.ini`).
 #[derive(Clone, Copy, Debug)]
 pub struct Conductance2t {
+    /// Length of the sample along x (sites).
     pub nx: usize,
+    /// Width of the ribbon (sites).
     pub ny: usize,
+    /// Length of the impurity region, centred in the sample (sites).
     pub nx_imp: usize,
+    /// Fraction of the sites of the impurity region that carry an impurity.
     pub conc: f64,
     /// 0: isotropic moments; otherwise in a cone of half-angle `theta0_deg` around z.
     pub spin: i32,
+    /// Half-angle of the cone of moments (degrees, `theta_0`): `n_z` uniform in [cos θ0, 1]; 0: along +z.
     pub theta0_deg: f64,
     /// `graine`.
     pub seed: i32,
@@ -95,21 +100,39 @@ pub fn thesis_transmission(sol: &EndToEnd) -> f64 {
 /// Parameters of `local-currents-2t` (`ti_Lcur.ini`).
 #[derive(Clone, Copy, Debug)]
 pub struct LocalCurrents {
+    /// Length of the sample along x (sites); the device adds a lead slice at each end.
     pub nx: usize,
+    /// Width of the ribbon (sites).
     pub ny: usize,
+    /// Length of the impurity region, centred in the sample (sites).
     pub nx_imp: usize,
+    /// Number of energies in the window, from `E_f + emin` to `E_f + emax`.
     pub ne: usize,
+    /// Impurity concentration, counted on `8 nx / 10` slices whatever `nx_imp` (see
+    /// [`Self::impurities`]).
     pub conc: f64,
+    /// Mean polarisation of the moments along z: `n_z` uniform in `[2 mz − 1, 1]`.
     pub mz: f64,
     /// > 0: same-g, < 0: opposite-g, 0: Anderson (on-site `U0 n_z`, `n_z` uniform in [−1, 1]).
     pub couplage: i32,
+    /// Potential of the left lead, which shifts its bands (units of `A/a`); its chemical potential is
+    /// `E_f + ev_l`.
     pub ev_l: f64,
+    /// Potential of the right lead (units of `A/a`); the potential drops linearly from `ev_l` to `ev_r`
+    /// across the sample.
     pub ev_r: f64,
+    /// Fermi energy, centre of the energy window (units of `A/a`).
     pub e_f: f64,
+    /// Lower end of the energy window, relative to `E_f` (units of `A/a`).
     pub emin: f64,
+    /// Upper end of the energy window, relative to `E_f` (units of `A/a`).
     pub emax: f64,
+    /// Exchange coupling `J_I` of the impurities (units of `A/a`); the Anderson amplitude when
+    /// `couplage = 0`.
     pub u0: f64,
+    /// Broadening of the lead self-energies, taken at `E + iη` (units of `A/a`).
     pub eta: f64,
+    /// Seed of the impurity draws (`graine`).
     pub seed: i32,
 }
 
@@ -244,12 +267,21 @@ fn diag_shift(m: &CMat, v: c64) -> CMat {
 /// `scba-anderson` (`born.ini`).
 #[derive(Clone, Copy, Debug)]
 pub struct ScbaAnderson {
+    /// Clean BHZ model (`mass`, `B`, `C`, `D`, `lambda` of `born.ini`).
     pub params: caroli_model::presets::BhzParams,
+    /// k points along x of the `M × N` grid (`k_FBZ(M, N)`).
     pub m: usize,
+    /// k points along y.
     pub n: usize,
+    /// Range `(U0min, U0max)` of the Anderson disorder width (on-site energies in `[−U0/2, U0/2]`),
+    /// `points` values on a logarithmic grid (units of `A/a`).
     pub u0: (f64, f64),
+    /// Range `(efmin, efmax)` of the Fermi energy `E_F`, `points` values evenly spaced (units of `A/a`).
     pub ef: (f64, f64),
+    /// Shift `−iη` of Σ before the iteration at each `E_F`, the energy itself staying real (units of
+    /// `A/a`).
     pub eta: f64,
+    /// Points on each axis: the maps are `points × points`.
     pub points: usize,
 }
 
@@ -303,14 +335,25 @@ fn relative_change(next: &CMat, sigma: &CMat, prec: f64) -> f64 {
 /// `scba-magnetic-matrix` (`born.ini`).
 #[derive(Clone, Copy, Debug)]
 pub struct ScbaMatrix {
+    /// Clean BHZ model (`mass`, `B`, `C`, `D`, `lambda` of `born.ini`).
     pub params: caroli_model::presets::BhzParams,
+    /// k points along x of the `M × N` grid (`k_FBZ(M, N)`).
     pub m: usize,
+    /// k points along y.
     pub n: usize,
+    /// Fraction of the sites carrying an impurity.
     pub conc: f64,
+    /// Range `(J_Imin, J_Imax)` of the exchange coupling `J_I`, `points` values evenly spaced (units of
+    /// `A/a`).
     pub j_range: (f64, f64),
+    /// Range `(efmin, efmax)` of the Fermi energy `E_F`, `points` values evenly spaced (units of `A/a`).
     pub ef: (f64, f64),
+    /// Shift `−iη` of Σ before the iteration at each `E_F`, the energy itself staying real (units of
+    /// `A/a`).
     pub eta: f64,
+    /// Points on each axis: the maps are `points × points`.
     pub points: usize,
+    /// `≥ 0`: same-g (`g_E = g_H`); `< 0`: opposite-g (`g_E = −g_H`).
     pub gegh: i32,
 }
 
@@ -366,14 +409,24 @@ impl ScbaMatrix {
 /// `scba-magnetic-analytic` (`born.ini`; mass, B and D are hard-coded in the program).
 #[derive(Clone, Copy, Debug)]
 pub struct ScbaAnalytic {
+    /// k points along x of the `M × N` grid (`k_FBZ(M, N)`).
     pub m: usize,
+    /// k points along y.
     pub n: usize,
+    /// Fraction of the sites carrying an impurity.
     pub conc: f64,
+    /// Mean polarisation of the moments along z: `n_z` uniform in `[2 mz − 1, 1]`.
     pub mz: f64,
+    /// 0: same-g (`g_E = g_H`); 1: opposite-g (`g_E = −g_H`).
     pub anti: i32,
+    /// Points on each axis: the maps are `points × points`.
     pub points: usize,
+    /// Range `(J_Imin, J_Imax)` of the exchange coupling `J_I`, `points` values evenly spaced (units of
+    /// `A/a`).
     pub j_range: (f64, f64),
+    /// Range `(EFmin, EFmax)` of the Fermi energy `E_F`, `points` values evenly spaced (units of `A/a`).
     pub ef: (f64, f64),
+    /// Imaginary part of the energy, `E_F + iη` (units of `A/a`).
     pub eta: f64,
 }
 
@@ -499,9 +552,13 @@ impl ScbaAnalytic {
 /// [`caroli_model::presets::bhz_block`]); its σ_xx and σ_xy are transmissions of that block.
 #[derive(Clone, Copy, Debug)]
 pub struct FourTerminal {
+    /// Side of the square along x (sites).
     pub nx: usize,
+    /// Side of the square along y (sites).
     pub ny: usize,
+    /// Length of the four arms, from the square to the leads (sites).
     pub ntp: usize,
+    /// Seed of the Anderson disorder draws (`graine`).
     pub seed: i32,
 }
 
@@ -573,10 +630,15 @@ pub fn thesis_transmission_pq(
 /// stub: only the spin-up states are traced (`choice = 1`, no LDOS).
 #[derive(Clone, Copy, Debug)]
 pub struct Kpm {
+    /// Side of the `N × N` torus (unit cells).
     pub n: usize,
+    /// Number of Chebyshev moments (Jackson kernel); it also sets the output energies.
     pub m: usize,
+    /// Number of random-phase vectors of the stochastic trace.
     pub n_state: usize,
+    /// Impurity concentration: `int(imp_conc·N²)` impurities (graphene: on A, and as many on B).
     pub imp_conc: f64,
+    /// Exchange coupling of the impurities (units of `A/a` for the TI, of the hopping for graphene).
     pub v_exc: f64,
     /// 0: isotropic moments; otherwise along z (graphene: A +z, B −z).
     pub choice_spin: i32,
@@ -790,14 +852,23 @@ pub fn graphene_h(n: usize, idx: usize, elec: f64, t: f64) -> c64 {
 /// Parameters of graphene `current-pair-creation` (`g_s.ini`, baseline-patched fixed seed).
 #[derive(Clone, Copy, Debug)]
 pub struct GrapheneCurrent {
+    /// Side of the `N × N` torus (unit cells).
     pub n: usize,
+    /// Exchange coupling `J_I` of the impurities (units of the hopping); 0: clean sheet.
     pub vimp: f64,
+    /// Impurities per sublattice, as a fraction of the `N²` cells: `int(imp_conc·N²)` on A, as many on B.
     pub imp_conc: f64,
+    /// Largest electric field, along y (units of hopping/(e a), `a` the lattice constant).
     pub elec_max: f64,
+    /// Number of fields `E = k·elec_max/nelec`, `k = 1..=nelec`.
     pub nelec: usize,
+    /// Duration of the evolution (units of ħ/hopping).
     pub t_total: f64,
+    /// Disorder realisations averaged over; a clean run (`vimp = 0`) does one.
     pub samples: usize,
+    /// Time step of the split-operator evolution (units of ħ/hopping).
     pub dt: f64,
+    /// Time steps between two diagnostics (`NT = T_TOTAL/dT` steps in all).
     pub ndiag: usize,
     /// 0: paramagnetic (isotropic); otherwise AF (A: +z, B: −z).
     pub choice_spin: i32,
@@ -904,7 +975,7 @@ impl GrapheneCurrent {
                         m[(b, b)] = c + i * nz * s;
                         uv.push((site, m));
                     }
-                    psi_x = psi_k.clone();
+                    psi_x.clone_from(&psi_k);
                     to_x(&mut psi_x);
                 }
                 let mut is = 1;
@@ -912,7 +983,7 @@ impl GrapheneCurrent {
                     let t = it as f64 * self.dt;
                     if self.vimp != 0.0 {
                         caroli_dynamics::apply_local(&mut psi_x, nn, 4, &uv);
-                        psi_k = psi_x.clone();
+                        psi_k.clone_from(&psi_x);
                         to_k(&mut psi_k);
                     }
                     let uh: Vec<CMat> = (0..nn)
@@ -932,13 +1003,13 @@ impl GrapheneCurrent {
                         .collect();
                     caroli_dynamics::apply_k(&mut psi_k, 4, &uh);
                     if self.vimp != 0.0 {
-                        psi_x = psi_k.clone();
+                        psi_x.clone_from(&psi_k);
                         to_x(&mut psi_x);
                         caroli_dynamics::apply_local(&mut psi_x, nn, 4, &uv);
                     }
                     if it % self.ndiag == 0 {
                         if self.vimp != 0.0 {
-                            psi_k = psi_x.clone();
+                            psi_k.clone_from(&psi_x);
                             to_k(&mut psi_k);
                         }
                         let psi_0 = band(t, 1.0);
@@ -1010,14 +1081,23 @@ fn graphene_half_steps(
 /// Parameters of graphene `wavepacket-width` (`g_s.ini`; `imp_conc` in percent).
 #[derive(Clone, Copy, Debug)]
 pub struct GrapheneWidth {
+    /// Side of the `N × N` torus (unit cells).
     pub n: usize,
+    /// Exchange coupling `J_I` of the impurities (units of the hopping); 0: clean sheet.
     pub vimp: f64,
+    /// Impurities per sublattice, in percent of the `N²` cells: `int(imp_conc·N²/100)` on A, as many on B.
     pub imp_conc: f64,
+    /// Electric field along y (units of hopping/(e a), `a` the lattice constant).
     pub elec: f64,
+    /// Duration of the evolution (units of ħ/hopping).
     pub t_total: f64,
+    /// Disorder realisations averaged over (`SAMP`); a clean run (`vimp = 0`) does one.
     pub samples: usize,
+    /// Time step of the split-operator evolution (units of ħ/hopping).
     pub dt: f64,
+    /// Time steps between two diagnostics (`NT = T_TOTAL/dT` steps in all).
     pub ndiag: usize,
+    /// 0: paramagnetic (isotropic); otherwise AF (A: +z, B: −z).
     pub choice_spin: i32,
 }
 
@@ -1188,27 +1268,40 @@ pub fn graphene_width(n: usize, psi_x: &[c64]) -> f64 {
 /// realisation).
 #[derive(Clone, Copy, Debug)]
 pub struct GrapheneDensity {
+    /// Side of the `N × N` torus (unit cells).
     pub n: usize,
+    /// Exchange coupling `J_I` of the impurities (units of the hopping); 0: clean sheet.
     pub vimp: f64,
+    /// Impurities per sublattice, in percent of the `N²` cells: `int(imp_conc·N²/100)` on A, as many on B.
     pub imp_conc: f64,
+    /// Electric field along y (units of hopping/(e a), `a` the lattice constant).
     pub elec: f64,
+    /// Duration of the evolution (units of ħ/hopping).
     pub t_total: f64,
+    /// Time step of the split-operator evolution (units of ħ/hopping).
     pub dt: f64,
+    /// Time steps between two diagnostics (`NT = T_TOTAL/dT` steps in all).
     pub ndiag: usize,
+    /// 0: paramagnetic (isotropic); otherwise AF (A: +z, B: −z).
     pub choice_spin: i32,
 }
 
 /// Output of [`GrapheneDensity::run`].
 pub struct DensityRun {
+    /// Current `j(t)` at the diagnostics (0 at `t = 0`).
     pub current: Vec<f64>,
+    /// Pair creation `n(t)` at the diagnostics (0 at `t = 0`).
     pub pairs: Vec<f64>,
     /// Sublattice densities (A, then B) of the conduction-band projection, one `n × n` map per
     /// diagnostic, quadrant-swapped.
     pub density_a: Vec<Vec<f64>>,
+    /// The same for sublattice B.
     pub density_b: Vec<Vec<f64>>,
 }
 
 impl GrapheneDensity {
+    /// Current, pair creation (the first `NT/NDIAG` values, as the program writes them) and density
+    /// maps (`NT/NDIAG + 1`) of one realisation.
     pub fn run(&self) -> DensityRun {
         let (n, nn) = (self.n, self.n * self.n);
         let nt = (self.t_total / self.dt) as usize;
@@ -1249,7 +1342,7 @@ impl GrapheneDensity {
         for it in 0..=nt {
             let t = it as f64 * dt;
             caroli_dynamics::apply_local(&mut psi_x, nn, 4, &uv);
-            psi_k = psi_x.clone();
+            psi_k.clone_from(&psi_x);
             to_k(&mut psi_k);
             let uh: Vec<CMat> = (0..nn)
                 .map(|k| {
@@ -1267,11 +1360,11 @@ impl GrapheneDensity {
                 })
                 .collect();
             caroli_dynamics::apply_k(&mut psi_k, 4, &uh);
-            psi_x = psi_k.clone();
+            psi_x.clone_from(&psi_k);
             to_x(&mut psi_x);
             caroli_dynamics::apply_local(&mut psi_x, nn, 4, &uv);
             if it % self.ndiag == 0 {
-                psi_k = psi_x.clone();
+                psi_k.clone_from(&psi_x);
                 to_k(&mut psi_k);
                 // Conduction-band projection back to orbitals, densities per sublattice.
                 let mut p2 = vec![c64::new(0.0, 0.0); 4 * nn];
@@ -1336,9 +1429,13 @@ impl GrapheneDensity {
 /// with `A → −A` (the transverse-field terms vanish at `Ez = 0`).
 #[derive(Clone, Copy, Debug)]
 pub struct DosSpinLesser2013 {
+    /// Length of the sample along x (sites).
     pub nx: usize,
+    /// Width of the sample (sites).
     pub ny: usize,
+    /// Number of energies in the hard-coded window [−2, 6].
     pub ne: usize,
+    /// BHZ parameters (`mass`, `B`, `C`, `D` of `ti.ini`); their `a` is replaced by −1 (`A → −A`).
     pub params: caroli_model::presets::BhzParams,
 }
 
@@ -1395,21 +1492,34 @@ impl DosSpinLesser2013 {
 /// the A term along x is opposite to the BHZ preset (the two are related by the spin flip s_x).
 #[derive(Clone, Copy, Debug)]
 pub struct CondLdosCurrent2014 {
+    /// Length of the sample along x (sites); the device adds a lead slice at each end.
     pub nx: usize,
+    /// Width of the ribbon (sites).
     pub ny: usize,
+    /// Number of energies, from `emin` to `emax`.
     pub ne: usize,
+    /// Left bias (units of `A/a`): chemical potential of the left lead and potential of the first slice;
+    /// the lead's bands are shifted by `−ev_l` (see [`Self::device`]).
     pub ev_l: f64,
+    /// Right bias (units of `A/a`), likewise; the potential drops linearly from `ev_l` to `ev_r`.
     pub ev_r: f64,
+    /// BHZ mass `M` of the device and of the leads (units of `A/a`); `B`, `C`, `D` are the preset's.
     pub mass: f64,
+    /// Lowest energy (units of `A/a`).
     pub emin: f64,
+    /// Highest energy (units of `A/a`).
     pub emax: f64,
+    /// Width of the Anderson disorder: on-site energies uniform in `[−u0/2, u0/2]` (units of `A/a`).
     pub u0: f64,
+    /// Broadening of the lead self-energies, taken at `E + iη` (units of `A/a`).
     pub eta: f64,
+    /// Seed of the Anderson disorder draws (`graine`).
     pub seed: i32,
 }
 
 /// Output of [`CondLdosCurrent2014::run`], column-major as the Fortran arrays.
 pub struct CondLdosRun {
+    /// The `ne` energies, from `emin` to `emax` in equal steps (units of `A/a`).
     pub energies: Vec<f64>,
     /// `T(E)·(f_R − f_L)` (the program's `cond_e` when `ev_r ≠ ev_l`).
     pub conductance: Vec<f64>,
@@ -1461,6 +1571,8 @@ impl CondLdosCurrent2014 {
         .with_lead_potentials(-ev_l, -ev_r)
     }
 
+    /// Conductance, LDOS and bond currents at the `ne` energies (lead occupations at `k_B T = 5e-3`,
+    /// hard-coded).
     pub fn run(&self) -> CondLdosRun {
         use caroli_green::SelfEnergyMethod;
         use caroli_keldysh::{Lesser, fermi};

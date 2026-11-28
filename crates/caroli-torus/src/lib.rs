@@ -43,6 +43,7 @@ impl std::fmt::Debug for Fft2 {
 }
 
 impl Fft2 {
+    /// FFTs of `n × n` arrays (plans of length `n`, forward and backward).
     pub fn new(n: usize) -> Self {
         let mut planner = FftPlanner::new();
         Self { n, forward: planner.plan_fft_forward(n), backward: planner.plan_fft_inverse(n) }
@@ -109,7 +110,9 @@ pub fn kinetic_from_model(model: &Model, n: usize) -> Vec<CMat> {
 /// `H = M(k) + V(x)` on an `n × n` torus with `comps` orbitals per site.
 #[derive(Clone, Debug)]
 pub struct TorusOperator {
+    /// Number of sites along each side of the torus.
     pub n: usize,
+    /// Orbitals per site: a wave function holds `comps` components of `n²` entries each.
     pub comps: usize,
     /// k-space multiplier per k index (`kx + n·ky`).
     pub kinetic: Vec<CMat>,
@@ -119,6 +122,8 @@ pub struct TorusOperator {
 }
 
 impl TorusOperator {
+    /// Operator from the multipliers `M(k)` of the `n²` k points (see [`kinetic_from_model`]) and
+    /// the local matrices; every matrix is `comps × comps`.
     pub fn new(n: usize, comps: usize, kinetic: Vec<CMat>, local: Vec<(usize, CMat)>) -> Self {
         assert_eq!(kinetic.len(), n * n);
         Self { n, comps, kinetic, local, fft: Fft2::new(n) }
@@ -129,10 +134,12 @@ impl TorusOperator {
         self.n * self.n * self.comps
     }
 
+    /// Whether a wave function has no entry.
     pub fn is_empty(&self) -> bool {
         self.len() == 0
     }
 
+    /// The 2D FFTs of one component.
     pub fn fft(&self) -> &Fft2 {
         &self.fft
     }

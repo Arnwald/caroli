@@ -18,7 +18,9 @@ const CHUNK: usize = 1 << 2;
 /// the SIMD width, at about 10⁻⁷ of relative error per step (see [`crate::gpu`] for checked
 /// runs in reduced precision).
 pub trait Real: Float + Send + Sync + std::fmt::Debug + 'static {
+    /// `x` in this type: rounded to `f32`, unchanged for `f64`.
     fn of(x: f64) -> Self;
+    /// The value in `f64` (exact).
     fn wide(self) -> f64;
 }
 
@@ -244,10 +246,12 @@ impl SpinWalk {
         Self::new(Graph::cycle(n), vec![rotation(theta); n], j)
     }
 
+    /// The graph of the walk; edge `e` carries spin `e`.
     pub fn graph(&self) -> &Graph {
         &self.graph
     }
 
+    /// The coin of each node `x` (`d_x × d_x`, on its colors).
     pub fn coins(&self) -> &[CMat] {
         &self.coins
     }

@@ -36,8 +36,11 @@ pub struct Injected {
 /// Lesser Green's function blocks of a two-terminal device at one energy.
 #[derive(Clone, Debug)]
 pub struct Lesser {
+    /// Energy `E` of the blocks.
     pub energy: f64,
+    /// Blocks of the electrons injected by the left lead, `G^r Σ^<_L G^a` with `Σ^<_L = i f_L Γ_L`.
     pub left: Injected,
+    /// Blocks of the electrons injected by the right lead, `G^r Σ^<_R G^a` with `Σ^<_R = i f_R Γ_R`.
     pub right: Injected,
     /// Transmission at this energy (from the same Green's functions).
     pub transmission: f64,

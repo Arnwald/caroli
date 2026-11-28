@@ -34,14 +34,29 @@ use caroli_model::{CMat, c64};
 /// Error of a Green's function computation.
 #[derive(Debug, thiserror::Error, PartialEq)]
 pub enum GreenError {
+    /// The decimation ([`decimation::surface_green`]) did not converge in this many steps (`η`
+    /// zero or too small).
     #[error("surface Green's function did not converge in {0} decimation steps")]
     NoConvergence(usize),
+    /// A dense decomposition failed (an SVD, a Schur form, eigenvalues), as in the lead modes when
+    /// no shift of the energy helps.
     #[error("generalized eigenvalue problem of the lead failed")]
     Eigen,
+    /// The lead modes did not split into `r` right-going and `r` left-going ones, `r` being the
+    /// rank of the coupling (an energy at a band edge?).
     #[error(
         "lead modes: {right} right-going and {left} left-going, expected {expected} each (energy at a band edge?)"
     )]
-    ModeCount { right: usize, left: usize, expected: usize },
+    ModeCount {
+        /// Right-going modes found, propagating and evanescent.
+        right: usize,
+        /// Left-going modes found, propagating and evanescent.
+        left: usize,
+        /// Modes expected in each direction: the rank `r` of the coupling `H1`.
+        expected: usize,
+    },
+    /// Singular near the energy it holds: a subband edge or a bound state of the lead surface (at
+    /// every shift tried), or a device matrix that cannot be inverted.
     #[error("lead self-energy undefined near E = {0} (subband edge or bound state of the lead surface)")]
     Singular(f64),
 }

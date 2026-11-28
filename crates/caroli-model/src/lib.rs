@@ -22,6 +22,7 @@ pub type CMat = Mat<c64>;
 
 /// A matrix argument of [`Model`]: a [`CMat`], or a number for a single orbital.
 pub trait IntoMatrix {
+    /// The matrix itself, or the 1 × 1 matrix of a number.
     fn into_matrix(self) -> CMat;
 }
 
@@ -66,14 +67,17 @@ pub mod pauli {
         matrix([[L, O], [O, L]])
     }
 
+    /// The Pauli matrix `σ_x = [[0, 1], [1, 0]]`.
     pub fn sx() -> CMat {
         matrix([[O, L], [L, O]])
     }
 
+    /// The Pauli matrix `σ_y = [[0, −i], [i, 0]]`.
     pub fn sy() -> CMat {
         matrix([[O, -I], [I, O]])
     }
 
+    /// The Pauli matrix `σ_z = [[1, 0], [0, −1]]`.
     pub fn sz() -> CMat {
         matrix([[L, O], [O, -L]])
     }
@@ -89,9 +93,13 @@ pub mod pauli {
 /// reverse hop) is added automatically.
 #[derive(Clone, Debug)]
 pub struct Hopping {
+    /// Sublattice of the site in cell `R`, whose orbitals are the rows of `matrix`.
     pub from: usize,
+    /// Sublattice of the site in cell `R + offset`, whose orbitals are the columns of `matrix`.
     pub to: usize,
+    /// Cell of the `to` site relative to the `from` site, along the primitive vectors.
     pub offset: Cell,
+    /// The block, the same in every cell `R` (before hopping terms and Peierls phases).
     pub matrix: CMat,
 }
 
@@ -100,10 +108,16 @@ pub struct Hopping {
 /// period), at `displacement = r_to' − r_from`. Hopping terms and Peierls phases are included.
 #[derive(Clone, Debug)]
 pub struct Bond {
+    /// Index of the site `from` in the region (the rows of `matrix`).
     pub from: usize,
+    /// Index in the region of the site `to` of which `to'` is an image (the columns of `matrix`).
     pub to: usize,
+    /// Periods from `to` to `to'`: `to' = to + Σ_l images[l] T_l` for the periods `T_l` given to
+    /// [`Model::bonds`] (empty if none). The Bloch phase of the block is `exp(i Σ_l images[l] k·T_l)`.
     pub images: Vec<i64>,
+    /// `r_to' − r_from` (Cartesian, in the length unit of the lattice vectors).
     pub displacement: Vec3,
+    /// The block `⟨from| H |to'⟩`, with the hopping terms and the Peierls phase, without Bloch phase.
     pub matrix: CMat,
 }
 
@@ -124,6 +138,8 @@ impl<F: Fn(&Site) -> Option<CMat> + Send + Sync> OnSite for F {
 /// matrix `t`; `None` keeps `t`. The reverse hop is its conjugate, so the Hamiltonian stays
 /// Hermitian. Bond disorder, strain, spatially varying parameters.
 pub trait HoppingTerm: Send + Sync {
+    /// The block `⟨from| H |to⟩` between the two sites of a [`Hopping`] (on its `from` and `to`
+    /// sublattices), given its matrix `t` after the earlier terms; `None` keeps `t`.
     fn matrix(&self, from: &Site, to: &Site, t: &CMat) -> Option<CMat>;
 }
 
@@ -136,6 +152,8 @@ impl<F: Fn(&Site, &Site, &CMat) -> Option<CMat> + Send + Sync> HoppingTerm for F
 /// Peierls phase of the hopping `⟨i| H |j⟩`: `φ(r_i, r_j) = ∫ A · dl` from `r_j` to `r_i`, in
 /// radians (charge and ħ absorbed in `A`). It must be antisymmetric: `φ(a, b) = −φ(b, a)`.
 pub trait Peierls: Send + Sync {
+    /// The phase `φ(r_i, r_j)` (radians) of the block `⟨i| H |j⟩`, with `to = r_i` and `from = r_j`
+    /// (Cartesian positions).
     fn phase(&self, to: Vec3, from: Vec3) -> f64;
 }
 
@@ -213,10 +231,13 @@ impl Model {
         }
     }
 
+    /// The lattice of the model.
     pub fn lattice(&self) -> &Lattice {
         &self.lattice
     }
 
+    /// The hoppings in the order they were added, one direction each (the reverse hops are
+    /// implied), before hopping terms and Peierls phases.
     pub fn hoppings(&self) -> &[Hopping] {
         &self.hoppings
     }

@@ -161,6 +161,7 @@ impl MetalDevice {
 }
 
 impl MetalWalk<'_> {
+    /// Precision of the state on the GPU, and of its steps.
     pub fn precision(&self) -> Precision {
         self.precision
     }

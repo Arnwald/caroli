@@ -17,10 +17,17 @@ fn sample(vectors: usize) -> Vec<usize> {
     (0..count).map(|k| k * vectors / count).collect()
 }
 
-/// `max_n |a_n − b_n| / |b_0|`.
+/// The larger of `a` and `b`, or NaN if either is: a NaN must fail the checks, and `f64::max`
+/// would hide it (it returns the other number).
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+fn max_or_nan(a: f64, b: f64) -> f64 {
+    if a.is_nan() || b.is_nan() { f64::NAN } else { a.max(b) }
+}
+
+/// `max_n |a_n − b_n| / |b_0|`, NaN if any entry is.
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 fn deviation(a: &[c64], b: &[c64]) -> f64 {
-    a.iter().zip(b).map(|(x, y)| (x - y).norm()).fold(0.0, f64::max) / b[0].norm()
+    a.iter().zip(b).map(|(x, y)| (x - y).norm()).fold(0.0, max_or_nan) / b[0].norm()
 }
 
 /// Moments `μ_n = kernel_n · mean_v ⟨r_v| T_n(H̃) |r_v⟩` of the rescaled Hamiltonian `h` (as

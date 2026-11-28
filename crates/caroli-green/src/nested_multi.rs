@@ -203,9 +203,9 @@ impl NestedMultiTerminal {
     }
 
     /// Surface Green's functions `g` of the leads a block reaches, computed once per distinct
-    /// lead.
-    fn surfaces(block: &MultiBlock, energy: f64) -> Result<Vec<Option<CMat>>, GreenError> {
-        let mut done: Vec<(&AttachedLead, CMat)> = Vec::new();
+    /// lead and shared by the leads equal to it.
+    fn surfaces(block: &MultiBlock, energy: f64) -> Result<Vec<Option<Rc<CMat>>>, GreenError> {
+        let mut done: Vec<(&AttachedLead, Rc<CMat>)> = Vec::new();
         let mut out = Vec::with_capacity(block.leads.len());
         for (l, solver) in block.leads.iter().zip(&block.solvers) {
             let (Some(l), Some(solver)) = (l, solver) else {
@@ -213,10 +213,10 @@ impl NestedMultiTerminal {
                 continue;
             };
             let g = match done.iter().find(|(m, _)| m.h00 == l.h00 && m.h01 == l.h01) {
-                Some((_, g)) => g.clone(),
+                Some((_, g)) => Rc::clone(g),
                 None => {
-                    let g = l.surface_green_with(solver, c64::new(energy, 0.0))?;
-                    done.push((l, g.clone()));
+                    let g = Rc::new(l.surface_green_with(solver, c64::new(energy, 0.0))?);
+                    done.push((l, Rc::clone(&g)));
                     g
                 }
             };
@@ -454,11 +454,11 @@ impl NestedMultiTerminal {
                     m.h00 == l.h00 && m.h01 == l.h01
                 });
                 let solution = match known {
-                    Some((_, s)) => s.clone(),
+                    Some((_, s)) => Rc::clone(s),
                     None => Rc::new(LeadSolution::new(&l.h00, &l.h01, z)?),
                 };
                 if known.is_none() {
-                    solved.push((p, solution.clone()));
+                    solved.push((p, Rc::clone(&solution)));
                 }
                 solutions.push(Some(solution));
             }
@@ -481,8 +481,8 @@ impl NestedMultiTerminal {
                 .map(|(l, s)| {
                     l.as_ref().zip(s).map(|(l, solution)| ScatteringLead {
                         at: index(&kept, l),
-                        coupling: l.coupling.clone(),
-                        h01: l.h01.clone(),
+                        coupling: &l.coupling,
+                        h01: &l.h01,
                         solution,
                     })
                 })

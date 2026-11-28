@@ -89,10 +89,12 @@ impl Graph {
         Self::new(&ends, &colors)
     }
 
+    /// Number of nodes, `|V|`.
     pub fn nodes(&self) -> usize {
         self.nodes
     }
 
+    /// Number of edges, `|E|`: one spin each.
     pub fn edges(&self) -> usize {
         self.halves.len()
     }

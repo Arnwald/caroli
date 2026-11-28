@@ -29,6 +29,7 @@ pub mod run;
 use std::collections::BTreeMap;
 use std::path::Path;
 
+/// An error of the command, whose message says what is wrong.
 pub type Error = Box<dyn std::error::Error + Send + Sync>;
 
 /// Parses an input file.
